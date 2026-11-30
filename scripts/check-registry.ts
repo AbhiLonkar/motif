@@ -6,11 +6,12 @@
  *  - every listed file exists
  *  - every import in a listed file is one of:
  *      ./sibling          (same folder only; must be declared as "<family>/<variant>")
- *      @/lib/utils        (must declare registry dependency "utils")
- *      @/lib/motion       (must declare registry dependency "motion-tokens")
+ *      @/lib/<item>       (a lib item from src/registry/lib/meta.ts; declare it by name,
+ *                          e.g. "utils", "motion-tokens", "use-merged-refs")
  *      an npm package     (must be listed in `dependencies`)
  *  - declared dependencies are actually used, and exist in package.json
- *  - registryDependencies resolve
+ *  - registryDependencies resolve to an existing lib item or "<family>/<variant>"
+ *  - every lib item has its src/lib/<file> re-export (so "@/lib/*" resolves in the app)
  * And for every file under src/registry: no hex colours, no Tailwind palette classes,
  * no imports from playground code.
  */
@@ -18,11 +19,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import {
-  registryLibs,
-  type RegistryItemMeta,
-  type RegistryLibItem,
-} from "../src/registry/types.ts";
+import { libImportPath, type RegistryItemMeta } from "../src/registry/types.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const registryDir = join(root, "src", "registry");
@@ -42,12 +39,6 @@ const installed = new Set([
   ...Object.keys(pkg.dependencies ?? {}),
   ...Object.keys(pkg.devDependencies ?? {}),
 ]);
-
-const libByImport = new Map<string, RegistryLibItem>(
-  (Object.entries(registryLibs) as [RegistryLibItem, (typeof registryLibs)[RegistryLibItem]][]).map(
-    ([name, lib]) => [lib.importPath, name],
-  ),
-);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -94,11 +85,30 @@ for (const file of metaFiles) {
   loaded.push({ folder: dirname(file), meta, file });
 }
 
-// Registry ids: "<family>/<variant>" -> absolute file path
+// Registry ids -> absolute file path. Lib items use their bare name ("use-merged-refs"),
+// components use "<family>/<variant>".
 const registryIds = new Map<string, string>();
-for (const { folder, meta } of loaded) {
-  for (const v of meta.variants) registryIds.set(`${meta.name}/${v.name}`, join(folder, v.file));
+// "@/lib/<file>" import path -> lib item name
+const libByImport = new Map<string, string>();
+for (const { folder, meta, file } of loaded) {
+  for (const v of meta.variants) {
+    if (meta.category === "lib") {
+      if (registryIds.has(v.name)) fail(rel(file), `lib item "${v.name}" is declared twice.`);
+      registryIds.set(v.name, join(folder, v.file));
+      libByImport.set(libImportPath(v.file), v.name);
+      const reexport = join(root, "src", "lib", v.file);
+      if (!existsSync(reexport)) {
+        fail(
+          `${rel(file)} → ${v.name}`,
+          `missing app re-export ${rel(reexport)} (so "${libImportPath(v.file)}" resolves in the playground).`,
+        );
+      }
+    } else {
+      registryIds.set(`${meta.name}/${v.name}`, join(folder, v.file));
+    }
+  }
 }
+if (libByImport.size === 0) fail(rel(registryDir), 'No lib meta (category "lib") found.');
 
 // ---------------------------------------------------------------------------
 // 2. Validate each family
@@ -146,7 +156,7 @@ for (const { folder, meta, file: metaFile } of loaded) {
       if (!installed.has(dep)) fail(vWhere, `dependency "${dep}" is not in package.json.`);
     }
     for (const id of variant.registryDependencies) {
-      if (!(id in registryLibs) && !registryIds.has(id)) {
+      if (!registryIds.has(id)) {
         fail(
           vWhere,
           `registryDependency "${id}" does not exist (expected a lib like "utils" or "<family>/<variant>").`,
@@ -214,12 +224,18 @@ for (const { folder, meta, file: metaFile } of loaded) {
       if (!cssVar.name.startsWith("--")) {
         fail(vWhere, `cssVar "${cssVar.name}" must start with "--".`);
       } else if (!ownSource.includes(cssVar.name)) {
-        fail(vWhere, `cssVar "${cssVar.name}" is declared in meta but not used in ${variant.file}.`);
+        fail(
+          vWhere,
+          `cssVar "${cssVar.name}" is declared in meta but not used in ${variant.file}.`,
+        );
       }
     }
     for (const slot of variant.slots ?? []) {
       if (!reachableSource.includes(`data-slot="${slot.dataSlot}"`)) {
-        fail(vWhere, `slot "${slot.name}" expects data-slot="${slot.dataSlot}", which wasn't found.`);
+        fail(
+          vWhere,
+          `slot "${slot.name}" expects data-slot="${slot.dataSlot}", which wasn't found.`,
+        );
       }
     }
 

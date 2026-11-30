@@ -30,6 +30,9 @@ interface VariantDemoProps<S extends ButtonSize> {
   loading?: boolean;
   /** Extra boolean switches, keyed by state name. */
   flags?: Record<string, string>;
+  /** Same component with an override (className / classNames / CSS var). See PreviewFrame. */
+  customize?: ReactNode;
+  customizeLabel?: string;
   children: (state: DemoState<S>) => ReactNode;
 }
 
@@ -40,6 +43,8 @@ export function VariantDemo<S extends ButtonSize>({
   sizes,
   loading: withLoading = false,
   flags = {},
+  customize,
+  customizeLabel,
   children,
 }: VariantDemoProps<S>) {
   const [variant, setVariant] = useState<ButtonVariant>("default");
@@ -78,6 +83,8 @@ export function VariantDemo<S extends ButtonSize>({
       description={meta.description}
       meta={meta.file}
       controls={controls}
+      customize={customize}
+      customizeLabel={customizeLabel}
     >
       {children({ variant, size, disabled, loading, flags: flagState })}
     </PreviewFrame>

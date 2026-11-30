@@ -1,6 +1,6 @@
 import type { RegistryItemMeta, RegistrySlot } from "@/registry/types";
 
-const base = ["utils"];
+const base = ["utils", "compose"];
 const animated = ["utils", "button/default"];
 
 /** Slots every button in the family gets from ButtonContent. */

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { Switch } from "./Switch";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -24,6 +25,7 @@ export function Shell({
   onReducedMotionChange,
   children,
 }: ShellProps) {
+  const settings = usePlaygroundSettings();
   return (
     <div className="playground min-h-dvh bg-background text-foreground">
       <a
@@ -62,20 +64,37 @@ export function Shell({
           </a>
 
           <div className="ml-auto flex items-center gap-4">
-            <Switch
-              label="Reduce motion"
-              checked={reducedMotion}
-              onChange={onReducedMotionChange}
-            />
             <ThemeToggle />
           </div>
+        </div>
+        <div
+          role="group"
+          aria-label="Test conditions"
+          className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 px-4 py-2 sm:px-6"
+        >
+          <Switch label="Reduce motion" checked={reducedMotion} onChange={onReducedMotionChange} />
+          <Switch
+            label="Theme override"
+            checked={settings.themeOverride}
+            onChange={(v) => settings.set("themeOverride", v)}
+          />
+          <Switch
+            label="Slow network (+2s)"
+            checked={settings.slowNetwork}
+            onChange={(v) => settings.set("slowNetwork", v)}
+          />
+          <Switch
+            label="Fail requests"
+            checked={settings.failNetwork}
+            onChange={(v) => settings.set("failNetwork", v)}
+          />
         </div>
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
         <nav
           aria-label="Component families"
-          className="lg:sticky lg:top-24 lg:w-52 lg:shrink-0 lg:self-start"
+          className="lg:sticky lg:top-32 lg:w-52 lg:shrink-0 lg:self-start"
         >
           <p className="mb-2 hidden text-xs font-medium tracking-wide text-muted-foreground uppercase lg:block">
             Components

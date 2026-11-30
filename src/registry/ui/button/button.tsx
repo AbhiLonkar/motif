@@ -52,8 +52,9 @@ export type ButtonSizeProps =
 /** Inner elements of the base content that can be styled independently. */
 export type ButtonSlot = "content" | "spinner";
 
-/** Per-slot class names. Variants extend the slot union with their own parts. */
-export type SlotClassNames<S extends string> = Partial<Record<S, string>>;
+// Shared with every family via the "compose" lib item; re-exported here so existing imports
+// from "./button" keep working.
+export { composeEventHandlers, type SlotClassNames } from "@/lib/compose";
 
 /** Loading + icon props shared by every button in this family. */
 export interface ButtonContentProps {
@@ -106,20 +107,6 @@ export function getButtonStateProps({
     "data-loading": loading || undefined,
     "data-disabled": inert || undefined,
   } as const;
-}
-
-/**
- * Runs the consumer's handler first; the component's own behaviour runs only if the
- * consumer didn't call `event.preventDefault()`. Lets users opt out of built-in effects.
- */
-export function composeEventHandlers<E extends React.SyntheticEvent>(
-  theirs: ((event: E) => void) | undefined,
-  ours: (event: E) => void,
-) {
-  return (event: E) => {
-    theirs?.(event);
-    if (!event.defaultPrevented) ours(event);
-  };
 }
 
 /** Wraps onClick so it never fires while the button is inert (aria-disabled / loading). */

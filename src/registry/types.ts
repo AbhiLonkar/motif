@@ -1,9 +1,7 @@
 /** Shared registry metadata types. Drives check:registry now, and the CLI + docs later. */
 
-export type RegistryCategory = "ui";
-
-/** Names of shared registry items a component can depend on. */
-export type RegistryLibItem = "utils" | "motion-tokens";
+/** "ui" = components (src/registry/ui/*), "lib" = shared helpers (src/registry/lib). */
+export type RegistryCategory = "ui" | "lib";
 
 export interface RegistryVariant {
   /** kebab-case, e.g. "magnetic". "default" is reserved for the base component. */
@@ -14,7 +12,10 @@ export interface RegistryVariant {
   file: string;
   /** npm packages imported by the file, e.g. ["motion"]. */
   dependencies: string[];
-  /** Other registry items: shared libs ("utils", "motion-tokens") or "<family>/<variant>". */
+  /**
+   * Other registry items: lib items by name ("utils", "motion-tokens",
+   * "use-controllable-state", … see src/registry/lib/meta.ts) or "<family>/<variant>".
+   */
   registryDependencies: string[];
   /**
    * Component-level CSS variables users can override (via className `[--x:…]` or `style`)
@@ -50,15 +51,7 @@ export interface RegistryItemMeta {
   variants: RegistryVariant[];
 }
 
-/** Shared lib files a component may import via the "@/lib/*" alias. */
-export const registryLibs = {
-  utils: {
-    importPath: "@/lib/utils",
-    file: "lib/utils.ts",
-    dependencies: ["clsx", "tailwind-merge"],
-  },
-  "motion-tokens": { importPath: "@/lib/motion", file: "lib/motion.ts", dependencies: ["motion"] },
-} as const satisfies Record<
-  RegistryLibItem,
-  { importPath: string; file: string; dependencies: string[] }
->;
+/** Import path components use for a lib item file, e.g. "use-merged-refs.ts" -> "@/lib/use-merged-refs". */
+export function libImportPath(file: string) {
+  return `@/lib/${file.replace(/\.tsx?$/, "")}`;
+}

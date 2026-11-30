@@ -40,6 +40,16 @@
   --border: oklch(0.923 0.021 298.2); /* #E7E3F2 */
   --input: oklch(0.88 0.025 295);
   --ring: oklch(0.6 0.189 285.1); /* #7968EA: 4.2:1 on white (>= 3:1 for focus) */
+
+  /* Status colours: Motif additions (not in shadcn). Use as solid fills with their
+     -foreground (all >= 5:1). Amber --warning is NOT readable as text on a light
+     background (1.9:1); use bg-warning text-warning-foreground instead. */
+  --success: oklch(0.52 0.13 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.8 0.15 75);
+  --warning-foreground: oklch(0.24 0.05 60);
+  --info: oklch(0.53 0.14 245);
+  --info-foreground: oklch(1 0 0);
 }
 
 .dark {
@@ -71,6 +81,13 @@
   --border: oklch(0.3 0.03 288);
   --input: oklch(0.34 0.035 288);
   --ring: oklch(0.742 0.142 288.9); /* #A99BFF */
+
+  --success: oklch(0.74 0.15 155);
+  --success-foreground: oklch(0.17 0.035 288);
+  --warning: oklch(0.83 0.14 80);
+  --warning-foreground: oklch(0.17 0.035 288);
+  --info: oklch(0.74 0.12 240);
+  --info-foreground: oklch(0.17 0.035 288);
 }
 
 /* ==========================================================================
@@ -111,6 +128,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -179,4 +202,32 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
+}
+
+/* "Theme override" test scope (playground toggle). A deliberately different theme:
+   warm orange primary, square corners, heavier borders. Components must follow it
+   with no source changes. Light values first, then dark (ancestor or same element). */
+.theme-test {
+  --primary: oklch(0.55 0.16 45);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.95 0.03 60);
+  --accent-foreground: oklch(0.42 0.12 45);
+  --secondary: oklch(0.94 0.02 60);
+  --card: oklch(0.98 0.01 70);
+  --border: oklch(0.78 0.03 60);
+  --input: oklch(0.72 0.04 60);
+  --ring: oklch(0.6 0.16 45);
+  --radius: 0rem;
+}
+:where(.dark) .theme-test,
+.theme-test:where(.dark) {
+  --primary: oklch(0.76 0.14 60);
+  --primary-foreground: oklch(0.17 0.035 288);
+  --accent: oklch(0.3 0.05 50);
+  --accent-foreground: oklch(0.88 0.08 60);
+  --secondary: oklch(0.28 0.03 50);
+  --card: oklch(0.21 0.02 50);
+  --border: oklch(0.42 0.04 55);
+  --input: oklch(0.46 0.05 55);
+  --ring: oklch(0.76 0.14 60);
 }

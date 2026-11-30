@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Smartphone, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { Segmented, type SegmentedOption } from "./Segmented";
 
 type Width = "full" | "mobile";
@@ -32,6 +33,14 @@ interface PreviewFrameProps {
   /** Small mono label, e.g. the source file. */
   meta?: string;
   children: ReactNode;
+  /**
+   * "Customization demo": the same component once more with a className / classNames /
+   * CSS-variable override, rendered next to the default to prove overrides work and
+   * instances stay independent.
+   */
+  customize?: ReactNode;
+  /** Short mono caption describing the override, e.g. "[--glow-color:var(--color-destructive)]". */
+  customizeLabel?: string;
   className?: string;
   previewClassName?: string;
 }
@@ -42,11 +51,31 @@ export function PreviewFrame({
   controls,
   meta,
   children,
+  customize,
+  customizeLabel,
   className,
   previewClassName,
 }: PreviewFrameProps) {
   const [width, setWidth] = useState<Width>("full");
   const [font, setFont] = useState<FontMode>("site");
+  const { themeOverride } = usePlaygroundSettings();
+
+  // Theme override wraps every preview in the .theme-test token scope (see globals.css).
+  const scope = (content: ReactNode, extra?: string) => (
+    <div
+      style={fontStacks[font]}
+      className={cn(
+        "mx-auto flex min-h-44 flex-wrap items-center justify-center gap-4 p-6 font-sans transition-[max-width] duration-motion-base ease-motion-out",
+        width === "mobile"
+          ? "max-w-[375px] rounded-lg border border-dashed border-border bg-background/70"
+          : "max-w-full",
+        themeOverride && "theme-test rounded-none bg-background",
+        extra,
+      )}
+    >
+      {content}
+    </div>
+  );
 
   return (
     <article
@@ -86,19 +115,20 @@ export function PreviewFrame({
           "bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-size-[18px_18px]",
         )}
       >
-        <div
-          style={fontStacks[font]}
-          className={cn(
-            "mx-auto flex min-h-44 flex-wrap items-center justify-center gap-4 p-6 font-sans transition-[max-width] duration-motion-base ease-motion-out",
-            width === "mobile"
-              ? "max-w-[375px] rounded-lg border border-dashed border-border bg-background/70"
-              : "max-w-full",
-            previewClassName,
-          )}
-        >
-          {children}
-        </div>
+        {scope(children, previewClassName)}
       </div>
+
+      {customize && (
+        <div className="border-t border-border bg-background px-4 pt-3 pb-4 sm:px-6">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-xs font-medium text-muted-foreground">
+            Customized instance
+            {customizeLabel && (
+              <code className="font-mono text-[11px] font-normal break-all">{customizeLabel}</code>
+            )}
+          </p>
+          {scope(customize, "min-h-28")}
+        </div>
+      )}
     </article>
   );
 }

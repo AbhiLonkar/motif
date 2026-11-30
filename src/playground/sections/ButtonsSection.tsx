@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Download, Plus, RefreshCw, Rocket, Sparkles, Trash2 } from "lucide-react";
 import {
   AsyncButton,
   BorderBeamButton,
@@ -111,7 +111,7 @@ function StatesGrid() {
 
 export function ButtonsSection() {
   return (
-    <section id="buttons" aria-labelledby="buttons-title" className="scroll-mt-24 space-y-6">
+    <section id="buttons" aria-labelledby="buttons-title" className="scroll-mt-32 space-y-6">
       <SectionHeader
         id="buttons-title"
         title={buttonMeta.title}
@@ -121,6 +121,16 @@ export function ButtonsSection() {
 
       <VariantDemo
         meta={variantMeta("default")}
+        customizeLabel="className='h-12 rounded-full px-8' classNames={{ content: 'tracking-wide' }}"
+        customize={
+          <Button
+            className="h-12 rounded-full px-8"
+            classNames={{ content: "tracking-wide" }}
+            leftIcon={<Download aria-hidden />}
+          >
+            Custom shape
+          </Button>
+        }
         variantPicker
         sizes={ALL_SIZES}
         loading
@@ -158,6 +168,17 @@ export function ButtonsSection() {
 
       <VariantDemo
         meta={variantMeta("async")}
+        customizeLabel='errorVariant="outline" successLabel="Published" className="rounded-full"'
+        customize={
+          <AsyncButton
+            className="rounded-full"
+            errorVariant="outline"
+            successLabel="Published"
+            onClick={() => fakeRequest(false)}
+          >
+            Publish
+          </AsyncButton>
+        }
         variantPicker
         sizes={TEXT_SIZES}
         flags={{ fail: "Fail next", labels: "Custom labels" }}
@@ -190,6 +211,16 @@ export function ButtonsSection() {
 
       <VariantDemo
         meta={variantMeta("shimmer")}
+        customizeLabel="[--shimmer-width:25%] classNames={{ content: 'uppercase tracking-widest' }}"
+        customize={
+          <ShimmerButton
+            loop
+            className="[--shimmer-width:25%]"
+            classNames={{ content: "uppercase tracking-widest" }}
+          >
+            Custom
+          </ShimmerButton>
+        }
         sizes={TEXT_SIZES}
         loading
         flags={{ loop: "Loop" }}
@@ -207,7 +238,18 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("magnetic")} variantPicker sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("magnetic")}
+        variantPicker
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="strength={0.8} variant='outline' className='rounded-full'"
+        customize={
+          <MagneticButton strength={0.8} variant="outline" className="rounded-full">
+            Strong pull
+          </MagneticButton>
+        }
+      >
         {({ variant, size, disabled, loading }) => (
           <MagneticButton variant={variant} size={size} disabled={disabled} loading={loading}>
             Hover me
@@ -215,7 +257,17 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("neubrutalism")} sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("neubrutalism")}
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="[--brutal-offset:7px] [--brutal-shadow:var(--color-primary)]"
+        customize={
+          <NeubrutalismButton className="bg-background text-foreground [--brutal-offset:7px] [--brutal-shadow:var(--color-primary)]">
+            Big shadow
+          </NeubrutalismButton>
+        }
+      >
         {({ size, disabled, loading }) => (
           <NeubrutalismButton size={size} disabled={disabled} loading={loading}>
             Ship it
@@ -223,7 +275,21 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("ripple")} variantPicker sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("ripple")}
+        variantPicker
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="variant='outline' [--ripple-color:var(--color-primary)] [--ripple-opacity:0.4]"
+        customize={
+          <RippleButton
+            variant="outline"
+            className="[--ripple-color:var(--color-primary)] [--ripple-opacity:0.4]"
+          >
+            Primary ripple
+          </RippleButton>
+        }
+      >
         {({ variant, size, disabled, loading }) => (
           <RippleButton variant={variant} size={size} disabled={disabled} loading={loading}>
             Click rapidly
@@ -231,7 +297,17 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("border-beam")} sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("border-beam")}
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="rounded-full [--beam-width:2px] [--beam-color:var(--color-destructive)]"
+        customize={
+          <BorderBeamButton className="rounded-full [--beam-color:var(--color-destructive)] [--beam-width:2px]">
+            Live now
+          </BorderBeamButton>
+        }
+      >
         {({ size, disabled, loading }) => (
           <BorderBeamButton
             size={size}
@@ -244,7 +320,18 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("press")} variantPicker sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("press")}
+        variantPicker
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="pressScale={0.88} [--press-shadow-color:var(--color-primary)]"
+        customize={
+          <PressButton pressScale={0.88} className="[--press-shadow-color:var(--color-primary)]">
+            Deep press
+          </PressButton>
+        }
+      >
         {({ variant, size, disabled, loading }) => (
           <PressButton variant={variant} size={size} disabled={disabled} loading={loading}>
             Press me
@@ -252,7 +339,22 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("slide-icon")} variantPicker sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("slide-icon")}
+        variantPicker
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="icon={<Rocket />} classNames={{ icon: 'text-primary' }}"
+        customize={
+          <SlideIconButton
+            variant="secondary"
+            icon={<Rocket />}
+            classNames={{ icon: "text-primary" }}
+          >
+            Launch
+          </SlideIconButton>
+        }
+      >
         {({ variant, size, disabled, loading }) => (
           <SlideIconButton variant={variant} size={size} disabled={disabled} loading={loading}>
             Continue
@@ -260,7 +362,17 @@ export function ButtonsSection() {
         )}
       </VariantDemo>
 
-      <VariantDemo meta={variantMeta("glow")} sizes={TEXT_SIZES} loading>
+      <VariantDemo
+        meta={variantMeta("glow")}
+        sizes={TEXT_SIZES}
+        loading
+        customizeLabel="bg-destructive [--glow-color:var(--color-destructive)]"
+        customize={
+          <GlowButton className="bg-destructive text-destructive-foreground [--glow-color:var(--color-destructive)]">
+            Delete forever
+          </GlowButton>
+        }
+      >
         {({ size, disabled, loading }) => (
           <GlowButton size={size} disabled={disabled} loading={loading}>
             Join the waitlist

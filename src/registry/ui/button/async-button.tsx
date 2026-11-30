@@ -300,6 +300,7 @@ export function AsyncButton({
         type={type}
         data-slot="button"
         data-status={status}
+        data-state={status}
         className={cn(
           buttonVariants({
             variant: status === "error" ? (errorVariant ?? variant) : variant,
