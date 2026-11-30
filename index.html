@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Motif Playground</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Apply the theme before first paint to avoid a light/dark flash.
+      (function () {
+        var theme = "system";
+        try {
+          theme = localStorage.getItem("motif-theme") || "system";
+        } catch (e) {}
+        // ?theme=light|dark overrides for screenshots / links (not persisted).
+        var param = new URLSearchParams(location.search).get("theme");
+        if (param === "light" || param === "dark") theme = param;
+        var dark =
+          theme === "dark" ||
+          (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
