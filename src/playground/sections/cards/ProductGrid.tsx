@@ -11,6 +11,7 @@ import {
   CardSkeleton,
   CardTitle,
 } from "@/registry/ui/card";
+import { Skeleton } from "@/registry/ui/skeleton";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
 import {
   BROKEN_IMAGE_URL,
@@ -82,10 +83,7 @@ function ProductCard({ product }: { product: Product }) {
       {src === undefined ? (
         // Slow network: the image isn't requested yet, so show a placeholder (custom children).
         <CardMedia ratio={16 / 10}>
-          <div
-            aria-hidden
-            className="size-full animate-pulse bg-muted-foreground/15 motion-reduce:animate-none"
-          />
+          <Skeleton className="size-full rounded-none" />
         </CardMedia>
       ) : (
         <CardMedia src={src} alt={product.name} ratio={16 / 10} />

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { Shell } from "./components/Shell";
 import { families } from "./families";
-import { PlaygroundSettingsProvider } from "./lib/settings";
+import { PlaygroundSettingsProvider, usePlaygroundSettings } from "./lib/settings";
+import { StressTest } from "./sections/StressTest";
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ function Playground() {
   // Forces the reduced-motion path in every component via MotionConfig.
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeId, setActiveId] = useState(visibleFamilies[0]?.id ?? "");
+  const { stressTest } = usePlaygroundSettings();
 
   // Highlight the nav item for the section nearest the top of the viewport.
   useEffect(() => {
@@ -52,6 +54,7 @@ function Playground() {
         onReducedMotionChange={setReducedMotion}
       >
         <div className="space-y-16">
+          {stressTest && <StressTest />}
           {visibleFamilies.map(({ id, Section }) => (
             <Section key={id} />
           ))}

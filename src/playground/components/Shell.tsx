@@ -88,6 +88,12 @@ export function Shell({
             checked={settings.failNetwork}
             onChange={(v) => settings.set("failNetwork", v)}
           />
+          <Switch label="RTL" checked={settings.rtl} onChange={(v) => settings.set("rtl", v)} />
+          <Switch
+            label="Stress test"
+            checked={settings.stressTest}
+            onChange={(v) => settings.set("stressTest", v)}
+          />
         </div>
       </header>
 

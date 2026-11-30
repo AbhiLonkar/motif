@@ -58,11 +58,13 @@ export function PreviewFrame({
 }: PreviewFrameProps) {
   const [width, setWidth] = useState<Width>("full");
   const [font, setFont] = useState<FontMode>("site");
-  const { themeOverride } = usePlaygroundSettings();
+  const { themeOverride, rtl } = usePlaygroundSettings();
 
-  // Theme override wraps every preview in the .theme-test token scope (see globals.css).
+  // Theme override wraps every preview in the .theme-test token scope (see globals.css);
+  // RTL sets dir on the preview so components inherit it.
   const scope = (content: ReactNode, extra?: string) => (
     <div
+      dir={rtl ? "rtl" : undefined}
       style={fontStacks[font]}
       className={cn(
         "mx-auto flex min-h-44 flex-wrap items-center justify-center gap-4 p-6 font-sans transition-[max-width] duration-motion-base ease-motion-out",

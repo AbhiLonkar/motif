@@ -1,6 +1,7 @@
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { AVATAR_STATUS_LABELS, AvatarGroup } from "@/registry/ui/avatar";
 import { Button } from "@/registry/ui/button";
+import { SkeletonAvatar, SkeletonListItem } from "@/registry/ui/skeleton";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
 import { useMockRequest } from "@/playground/lib/mock";
 import { DemoAvatar } from "./DemoAvatar";
@@ -8,18 +9,6 @@ import { USERS, type DemoUser } from "./data";
 
 const SKELETON_ROWS = 4;
 const GROUP_MAX = 4;
-
-function SkeletonRow() {
-  return (
-    <li aria-hidden className="flex items-center gap-3 py-2.5">
-      <span className="size-10 shrink-0 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="h-3.5 w-32 max-w-full animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
-        <span className="h-3 w-20 max-w-full animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
-      </span>
-    </li>
-  );
-}
 
 function UserRow({ user }: { user: DemoUser }) {
   return (
@@ -83,7 +72,12 @@ export function AvatarRealData() {
               className="divide-y divide-border"
             >
               {status === "loading"
-                ? Array.from({ length: SKELETON_ROWS }, (_, i) => <SkeletonRow key={i} />)
+                ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                    // Same row geometry as UserRow: md avatar, text-sm name, text-xs role line.
+                    <li key={i} aria-hidden>
+                      <SkeletonListItem />
+                    </li>
+                  ))
                 : users.map((user) => <UserRow key={user.id} user={user} />)}
             </ul>
           )}
@@ -107,10 +101,7 @@ export function AvatarRealData() {
           ) : (
             <span aria-hidden className="flex">
               {Array.from({ length: GROUP_MAX + 1 }, (_, i) => (
-                <span
-                  key={i}
-                  className="-ms-2.5 size-10 animate-pulse rounded-full bg-muted ring-2 ring-background first:ms-0 motion-reduce:animate-none"
-                />
+                <SkeletonAvatar key={i} className="-ms-2.5 ring-2 ring-background first:ms-0" />
               ))}
             </span>
           )}

@@ -61,6 +61,32 @@ export const meta = {
       registryDependencies: [],
     },
     {
+      name: "use-in-view",
+      title: "useInView",
+      description: "IntersectionObserver hook (threshold, rootMargin, once); SSR-safe, cleans up.",
+      file: "use-in-view.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "split-text",
+      title: "splitText",
+      description:
+        "Split text into words + grapheme characters for animation; words never break across lines.",
+      file: "split-text.ts",
+      dependencies: [],
+      registryDependencies: [],
+    },
+    {
+      name: "use-minimum-loading",
+      title: "useMinimumLoading",
+      description:
+        "Delay showing a loader (avoid flashes) and keep it for a minimum duration (avoid flicker).",
+      file: "use-minimum-loading.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
       name: "use-image-status",
       title: "useImageStatus",
       description:
