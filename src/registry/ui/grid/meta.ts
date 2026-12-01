@@ -99,7 +99,8 @@ export const meta = {
         {
           name: "--masonry-columns-base",
           default: "1 (then sm 2, lg 3; set inline from columns)",
-          description: "Per-breakpoint column counts: --masonry-columns-base | -sm | -md | -lg | -xl",
+          description:
+            "Per-breakpoint column counts: --masonry-columns-base | -sm | -md | -lg | -xl",
         },
       ],
       slots: [
@@ -136,7 +137,11 @@ export const meta = {
         "grid/default",
       ],
       slots: [
-        { name: "root", dataSlot: "filterable-grid", description: "Root (data-state empty | filled)" },
+        {
+          name: "root",
+          dataSlot: "filterable-grid",
+          description: "Root (data-state empty | filled)",
+        },
         {
           name: "controls",
           dataSlot: "filterable-grid-controls",

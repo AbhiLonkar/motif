@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { accordionMeta } from "@/registry/ui/accordion";
 import { avatarMeta } from "@/registry/ui/avatar";
 import { backgroundMeta } from "@/registry/ui/background";
 import { gridMeta } from "@/registry/ui/grid";
@@ -11,7 +12,12 @@ import { separatorMeta } from "@/registry/ui/separator";
 import { skeletonMeta } from "@/registry/ui/skeleton";
 import { textMeta } from "@/registry/ui/text";
 import type { RegistryItemMeta } from "@/registry/types";
+import { paginationMeta } from "@/registry/ui/pagination";
+import { tabsMeta } from "@/registry/ui/tabs";
+import { AccordionsSection } from "./sections/AccordionsSection";
 import { AvatarsSection } from "./sections/AvatarsSection";
+import { PaginationSection } from "./sections/PaginationSection";
+import { TabsSection } from "./sections/TabsSection";
 import { BackgroundsSection } from "./sections/BackgroundsSection";
 import { GridsSection } from "./sections/GridsSection";
 import { PointersSection } from "./sections/PointersSection";
@@ -43,4 +49,7 @@ export const families: Family[] = [
   { id: "backgrounds", meta: backgroundMeta, Section: BackgroundsSection },
   { id: "pointers", meta: pointerMeta, Section: PointersSection },
   { id: "grids", meta: gridMeta, Section: GridsSection },
+  { id: "tabs", meta: tabsMeta, Section: TabsSection },
+  { id: "accordions", meta: accordionMeta, Section: AccordionsSection },
+  { id: "pagination", meta: paginationMeta, Section: PaginationSection },
 ];

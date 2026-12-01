@@ -33,14 +33,7 @@ export type BentoGridProps = React.ComponentProps<"div"> & {
  * CSS variables: `--bento-columns` (default 4), `--bento-row-height` (default
  * `minmax(10rem,auto)`), `--bento-gap` (default `1rem`).
  */
-export function BentoGrid({
-  className,
-  style,
-  columns,
-  rowHeight,
-  gap,
-  ...props
-}: BentoGridProps) {
+export function BentoGrid({ className, style, columns, rowHeight, gap, ...props }: BentoGridProps) {
   const cols = clampInteger(columns, 1, MAX_GRID_COLUMNS);
   const row = toCssLength(rowHeight);
   const gapLength = toCssLength(gap);
@@ -54,7 +47,7 @@ export function BentoGrid({
       data-slot="bento-grid"
       className={cn(
         "[--bento-columns:4] [--bento-gap:1rem] [--bento-row-height:minmax(10rem,auto)]",
-        "grid max-w-full min-w-0 grid-cols-1 gap-(--bento-gap) auto-rows-(--bento-row-height)",
+        "grid max-w-full min-w-0 auto-rows-(--bento-row-height) grid-cols-1 gap-(--bento-gap)",
         "md:grid-cols-[repeat(var(--bento-columns),minmax(0,1fr))]",
         className,
       )}
@@ -198,7 +191,11 @@ export function BentoItem({
           ),
         className,
       )}
-      style={{ ...(cols as React.CSSProperties | null), ...(rows as React.CSSProperties | null), ...style }}
+      style={{
+        ...(cols as React.CSSProperties | null),
+        ...(rows as React.CSSProperties | null),
+        ...style,
+      }}
       {...props}
     />
   );

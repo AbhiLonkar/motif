@@ -100,7 +100,8 @@ export function VirtualGrid<T extends { id: React.Key }>({
   });
 
   const rowHeight = positive(rowHeightProp, DEFAULT_ROW_HEIGHT);
-  const gap = gapProp !== undefined && Number.isFinite(gapProp) && gapProp >= 0 ? gapProp : DEFAULT_GAP;
+  const gap =
+    gapProp !== undefined && Number.isFinite(gapProp) && gapProp >= 0 ? gapProp : DEFAULT_GAP;
   const overscan = clampInteger(overscanProp, 0, 50) ?? DEFAULT_OVERSCAN;
   const minWidth = positive(minItemWidth, 0);
   const columns =
@@ -144,7 +145,8 @@ export function VirtualGrid<T extends { id: React.Key }>({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (count === 0 || event.target !== event.currentTarget || event.altKey || event.metaKey) return;
+    if (count === 0 || event.target !== event.currentTarget || event.altKey || event.metaKey)
+      return;
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     const rowStart = active - (active % columns);
     const pageRows = Math.max(1, Math.floor(event.currentTarget.clientHeight / stride));
@@ -197,11 +199,15 @@ export function VirtualGrid<T extends { id: React.Key }>({
       data-slot="virtual-grid"
       data-state={count === 0 ? "empty" : "filled"}
       className={cn(
-        "group/virtual-grid relative h-(--virtual-grid-height) max-w-full min-w-0 [--virtual-grid-height:28rem] overflow-auto overscroll-contain rounded-lg",
+        "group/virtual-grid relative h-(--virtual-grid-height) max-w-full min-w-0 overflow-auto overscroll-contain rounded-lg [--virtual-grid-height:28rem]",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
-      style={heightLength ? { "--virtual-grid-height": heightLength, ...style } as React.CSSProperties : style}
+      style={
+        heightLength
+          ? ({ "--virtual-grid-height": heightLength, ...style } as React.CSSProperties)
+          : style
+      }
       {...props}
       ref={mergedRef}
       onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown)}

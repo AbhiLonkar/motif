@@ -305,12 +305,7 @@ export function InfiniteGrid<T extends { id: React.Key }>({
             {renderSkeleton ? (
               renderSkeleton(index)
             ) : (
-              <div
-                className={cn(
-                  "h-40 rounded-xl bg-muted",
-                  !reduceMotion && "animate-pulse",
-                )}
-              />
+              <div className={cn("h-40 rounded-xl bg-muted", !reduceMotion && "animate-pulse")} />
             )}
           </div>
         ))}

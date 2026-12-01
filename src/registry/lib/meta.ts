@@ -124,6 +124,24 @@ export const meta = {
       registryDependencies: [],
     },
     {
+      name: "use-roving-focus",
+      title: "useRovingFocus",
+      description:
+        "Roving tabindex for composite widgets: orientation, loop, disabled skip, Home/End, RTL, typeahead.",
+      file: "use-roving-focus.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "collapsible",
+      title: "Collapsible",
+      description:
+        "Animated open/close for unknown-height content (grid 0fr→1fr), find-in-page aware, reduced-motion instant.",
+      file: "collapsible.tsx",
+      dependencies: ["react", "motion"],
+      registryDependencies: ["utils"],
+    },
+    {
       name: "use-image-status",
       title: "useImageStatus",
       description:

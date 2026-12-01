@@ -29,6 +29,9 @@ const errors: string[] = [];
 const fail = (where: string, message: string) => errors.push(`  ✗ ${where}\n      ${message}`);
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Tests live next to components but are never listed in meta or shipped. */
+const TEST_FILE = /\.test\.tsx?$/;
+const TEST_ONLY_IMPORT = /^(vitest|@testing-library\/|axe-core|jsdom)|\.test(\.tsx?)?$|\/test\//;
 const SOURCE_EXT = [".tsx", ".ts"];
 
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
@@ -137,6 +140,10 @@ for (const { folder, meta, file: metaFile } of loaded) {
     seenFiles.add(variant.file);
 
     if (!variant.title || !variant.description) fail(vWhere, "title and description are required.");
+    if (TEST_FILE.test(variant.file)) {
+      fail(vWhere, `"${variant.file}" is a test file; tests are never listed in meta or shipped.`);
+      continue;
+    }
     if (!/^[a-z0-9-]+\.tsx?$/.test(variant.file)) {
       fail(vWhere, `file "${variant.file}" must be a kebab-case .ts/.tsx file in the same folder.`);
     }
@@ -231,7 +238,11 @@ for (const { folder, meta, file: metaFile } of loaded) {
       }
     }
     for (const slot of variant.slots ?? []) {
-      if (!reachableSource.includes(`data-slot="${slot.dataSlot}"`)) {
+      // Either a literal attribute, or the value as a string literal (slot maps / helpers).
+      const found =
+        reachableSource.includes(`data-slot="${slot.dataSlot}"`) ||
+        reachableSource.includes(`"${slot.dataSlot}"`);
+      if (!found) {
         fail(
           vWhere,
           `slot "${slot.name}" expects data-slot="${slot.dataSlot}", which wasn't found.`,
@@ -270,6 +281,28 @@ for (const file of walk(registryDir).filter((f) => SOURCE_EXT.some((e) => f.ends
   for (const specifier of importsOf(file)) {
     if (specifier.includes("playground"))
       fail(rel(file), `imports playground code ("${specifier}").`);
+    // Shipped code must never depend on tests or test tooling.
+    if (!TEST_FILE.test(file) && TEST_ONLY_IMPORT.test(specifier))
+      fail(rel(file), `imports test-only code ("${specifier}"); only *.test.ts(x) files may.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Every shipped source file is listed in a meta (test files are exempt and never listed)
+// ---------------------------------------------------------------------------
+
+const listedFiles = new Set<string>();
+for (const { folder, meta } of loaded) {
+  for (const v of meta.variants) listedFiles.add(join(folder, v.file));
+}
+const UNLISTED_OK = new Set(["meta.ts", "index.ts"]);
+for (const file of walk(registryDir).filter((f) => SOURCE_EXT.some((e) => f.endsWith(e)))) {
+  const name = file.split(sep).pop() ?? "";
+  if (TEST_FILE.test(name) || UNLISTED_OK.has(name) || file === join(registryDir, "types.ts")) {
+    continue;
+  }
+  if (!listedFiles.has(file)) {
+    fail(rel(file), "source file is not listed in any meta.ts, so the CLI would never ship it.");
   }
 }
 

@@ -29,6 +29,9 @@ Add `?theme=light` or `?theme=dark` to the URL to force a theme without saving i
 | `npm run preview`        | Serve the production build                                           |
 | `npm run typecheck`      | `tsc -b --noEmit`                                                    |
 | `npm run lint`           | ESLint                                                               |
+| `npm run test`           | Vitest (jsdom, Testing Library, axe-core)                            |
+| `npm run test:watch`     | Vitest in watch mode                                                 |
+| `npm run test:coverage`  | Tests with V8 coverage (registry code)                               |
 | `npm run format`         | Prettier (with Tailwind class sorting)                               |
 | `npm run check:registry` | Validate every `meta.ts`, its files, their imports, and colour usage |
 

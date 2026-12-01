@@ -54,14 +54,7 @@ export interface FilterControlsApi<T> {
 }
 
 export type FilterableGridSlot =
-  | "controls"
-  | "filter"
-  | "filterButton"
-  | "sort"
-  | "grid"
-  | "item"
-  | "empty"
-  | "status";
+  "controls" | "filter" | "filterButton" | "sort" | "grid" | "item" | "empty" | "status";
 
 export type FilterableGridProps<T extends FilterableGridItem> = Omit<
   React.ComponentProps<"div">,
@@ -254,7 +247,8 @@ export function FilterableGrid<T extends FilterableGridItem>({
   // Counts per category over all items, and the default option list (first-seen order).
   const counts = new Map<string, number>();
   for (const item of items) {
-    for (const category of categoriesOf(item)) counts.set(category, (counts.get(category) ?? 0) + 1);
+    for (const category of categoriesOf(item))
+      counts.set(category, (counts.get(category) ?? 0) + 1);
   }
   const options = (categoriesProp ?? [...counts.keys()].map((value) => ({ value }))).map(
     (option) => ({ ...option, count: counts.get(option.value) ?? 0 }),
@@ -308,7 +302,10 @@ export function FilterableGrid<T extends FilterableGridItem>({
   const defaultControls = (
     <div
       data-slot="filterable-grid-controls"
-      className={cn("flex min-w-0 flex-wrap items-center justify-between gap-3", classNames?.controls)}
+      className={cn(
+        "flex min-w-0 flex-wrap items-center justify-between gap-3",
+        classNames?.controls,
+      )}
     >
       <div
         role="group"

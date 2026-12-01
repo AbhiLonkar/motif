@@ -132,7 +132,10 @@ function createGridNavigationStore() {
 
   const setActive = (id: string) => {
     activeId = id;
-    activeIndex = Math.max(0, getOrdered().findIndex((entry) => entry.id === id));
+    activeIndex = Math.max(
+      0,
+      getOrdered().findIndex((entry) => entry.id === id),
+    );
     update();
   };
 
@@ -166,7 +169,10 @@ function createGridNavigationStore() {
             lostIndex =
               activeId === id
                 ? activeIndex
-                : Math.max(0, getOrdered().findIndex((entry) => entry.id === id));
+                : Math.max(
+                    0,
+                    getOrdered().findIndex((entry) => entry.id === id),
+                  );
           }
           nodes.delete(id);
         }
@@ -259,7 +265,8 @@ function createGridNavigationStore() {
           break;
         case "ArrowDown":
           // Into a shorter last row: land on its last item.
-          next = index + columns <= last ? index + columns : rowStart + columns <= last ? last : index;
+          next =
+            index + columns <= last ? index + columns : rowStart + columns <= last ? last : index;
           break;
         case "ArrowUp":
           next = index - columns >= 0 ? index - columns : index;
@@ -383,30 +390,27 @@ export const gridItemFocusClassName =
  * Grid
  * -----------------------------------------------------------------------------------------------*/
 
-export const gridVariants = cva(
-  ["grid max-w-full min-w-0 [--grid-gap:1rem] gap-(--grid-gap)"],
-  {
-    variants: {
-      layout: {
-        columns: [
-          "grid-cols-[repeat(var(--grid-columns),minmax(0,1fr))]",
-          "[--grid-columns:var(--grid-columns-base,1)] sm:[--grid-columns:var(--grid-columns-sm,var(--grid-columns-base,1))]",
-          "md:[--grid-columns:var(--grid-columns-md,var(--grid-columns-base,1))] lg:[--grid-columns:var(--grid-columns-lg,var(--grid-columns-base,1))]",
-          "xl:[--grid-columns:var(--grid-columns-xl,var(--grid-columns-base,1))]",
-        ],
-        "auto-fill": [
-          "[--grid-min-item-width:16rem]",
-          "grid-cols-[repeat(auto-fill,minmax(min(var(--grid-min-item-width),100%),1fr))]",
-        ],
-        "auto-fit": [
-          "[--grid-min-item-width:16rem]",
-          "grid-cols-[repeat(auto-fit,minmax(min(var(--grid-min-item-width),100%),1fr))]",
-        ],
-      },
+export const gridVariants = cva(["grid max-w-full min-w-0 gap-(--grid-gap) [--grid-gap:1rem]"], {
+  variants: {
+    layout: {
+      columns: [
+        "grid-cols-[repeat(var(--grid-columns),minmax(0,1fr))]",
+        "[--grid-columns:var(--grid-columns-base,1)] sm:[--grid-columns:var(--grid-columns-sm,var(--grid-columns-base,1))]",
+        "md:[--grid-columns:var(--grid-columns-md,var(--grid-columns-base,1))] lg:[--grid-columns:var(--grid-columns-lg,var(--grid-columns-base,1))]",
+        "xl:[--grid-columns:var(--grid-columns-xl,var(--grid-columns-base,1))]",
+      ],
+      "auto-fill": [
+        "[--grid-min-item-width:16rem]",
+        "grid-cols-[repeat(auto-fill,minmax(min(var(--grid-min-item-width),100%),1fr))]",
+      ],
+      "auto-fit": [
+        "[--grid-min-item-width:16rem]",
+        "grid-cols-[repeat(auto-fit,minmax(min(var(--grid-min-item-width),100%),1fr))]",
+      ],
     },
-    defaultVariants: { layout: "columns" },
   },
-);
+  defaultVariants: { layout: "columns" },
+});
 
 export type GridLayout = NonNullable<VariantProps<typeof gridVariants>["layout"]>;
 
