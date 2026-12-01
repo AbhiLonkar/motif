@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   1. SEMANTIC COLOUR + RADIUS TOKENS  (shipped to users with the registry)
+   Names match shadcn/ui so components drop into existing projects.
+   Brand accent: violet, hue ~286 (source: #8B7CF6).
+   ========================================================================== */
+
+:root {
+  --radius: 0.625rem; /* "slightly rounded" */
+
+  --background: oklch(1 0 0); /* #FFFFFF */
+  --foreground: oklch(0.207 0.033 288.5); /* #171526 */
+
+  --card: oklch(0.985 0.008 293.9); /* #FAF9FF surface */
+  --card-foreground: oklch(0.207 0.033 288.5);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.207 0.033 288.5);
+
+  /* Brand #8B7CF6 is 3.3:1 on white text, so light-mode primary is a deeper
+     step of the same hue (≈ #6F55E2, 5.16:1) to clear WCAG AA with white text. */
+  --primary: oklch(0.555 0.205 286);
+  --primary-foreground: oklch(1 0 0);
+
+  --secondary: oklch(0.96 0.013 295.3); /* #F2F0FA */
+  --secondary-foreground: oklch(0.207 0.033 288.5);
+
+  --muted: oklch(0.96 0.013 295.3); /* #F2F0FA */
+  --muted-foreground: oklch(0.498 0.06 290.1); /* #625D83 */
+
+  --accent: oklch(0.954 0.024 293.6); /* #F0EDFF primary-subtle */
+  --accent-foreground: oklch(0.42 0.16 286);
+
+  --destructive: oklch(0.55 0.22 25);
+  --destructive-foreground: oklch(1 0 0);
+
+  --border: oklch(0.923 0.021 298.2); /* #E7E3F2 */
+  --input: oklch(0.88 0.025 295);
+  --ring: oklch(0.6 0.189 285.1); /* #7968EA: 4.2:1 on white (>= 3:1 for focus) */
+
+  /* Status colours: Motif additions (not in shadcn). Use as solid fills with their
+     -foreground (all >= 5:1). Amber --warning is NOT readable as text on a light
+     background (1.9:1); use bg-warning text-warning-foreground instead. */
+  --success: oklch(0.52 0.13 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.8 0.15 75);
+  --warning-foreground: oklch(0.24 0.05 60);
+  --info: oklch(0.53 0.14 245);
+  --info-foreground: oklch(1 0 0);
+}
+
+.dark {
+  /* Deep violet ink rather than neutral black, so the brand carries through. */
+  --background: oklch(0.16 0.022 288);
+  --foreground: oklch(0.965 0.008 290);
+
+  --card: oklch(0.2 0.026 288);
+  --card-foreground: oklch(0.965 0.008 290);
+  --popover: oklch(0.2 0.026 288);
+  --popover-foreground: oklch(0.965 0.008 290);
+
+  /* In dark mode the brand violet (lifted slightly, ≈ #988CFC) is the primary, with ink text. */
+  --primary: oklch(0.7 0.16 286);
+  --primary-foreground: oklch(0.17 0.035 288);
+
+  --secondary: oklch(0.26 0.03 288);
+  --secondary-foreground: oklch(0.965 0.008 290);
+
+  --muted: oklch(0.24 0.026 288);
+  --muted-foreground: oklch(0.72 0.04 290);
+
+  --accent: oklch(0.28 0.06 288);
+  --accent-foreground: oklch(0.88 0.07 293);
+
+  --destructive: oklch(0.66 0.19 22);
+  --destructive-foreground: oklch(0.17 0.035 288);
+
+  --border: oklch(0.3 0.03 288);
+  --input: oklch(0.34 0.035 288);
+  --ring: oklch(0.742 0.142 288.9); /* #A99BFF */
+
+  --success: oklch(0.74 0.15 155);
+  --success-foreground: oklch(0.17 0.035 288);
+  --warning: oklch(0.83 0.14 80);
+  --warning-foreground: oklch(0.17 0.035 288);
+  --info: oklch(0.74 0.12 240);
+  --info-foreground: oklch(0.17 0.035 288);
+}
+
+/* ==========================================================================
+   2. MOTION TOKENS  (mirror of src/registry/lib/motion.ts)
+   ========================================================================== */
+
+:root {
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 250ms;
+  --motion-duration-slow: 400ms;
+
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+/* ==========================================================================
+   3. TAILWIND THEME MAPPING
+   ========================================================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* ease-motion-out / ease-motion-in-out / ease-motion-in */
+  --ease-motion-out: var(--motion-ease-out);
+  --ease-motion-in-out: var(--motion-ease-in-out);
+  --ease-motion-in: var(--motion-ease-in);
+}
+
+/* duration-motion-fast / duration-motion-base / duration-motion-slow */
+@utility duration-motion-fast {
+  transition-duration: var(--motion-duration-fast);
+}
+@utility duration-motion-base {
+  transition-duration: var(--motion-duration-base);
+}
+@utility duration-motion-slow {
+  transition-duration: var(--motion-duration-slow);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ==========================================================================
+   4. PLAYGROUND / SITE ONLY: NOT part of the registry.
+   Components must never depend on anything below this line.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Clash Grotesk";
+  src: url("../assets/fonts/ClashGrotesk-Variable.woff2") format("woff2");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched fallback to minimise layout shift while Clash Grotesk loads.
+   Overrides are estimates; re-tune against the real file if CLS is visible. */
+@font-face {
+  font-family: "Clash Grotesk Fallback";
+  src: local("Arial");
+  size-adjust: 97%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+.playground {
+  --font-sans: "Clash Grotesk", "Clash Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.playground :where(h1, h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* "Theme override" test scope (playground toggle). A deliberately different theme:
+   warm orange primary, square corners, heavier borders. Components must follow it
+   with no source changes. Light values first, then dark (ancestor or same element). */
+.theme-test {
+  --primary: oklch(0.55 0.16 45);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.95 0.03 60);
+  --accent-foreground: oklch(0.42 0.12 45);
+  --secondary: oklch(0.94 0.02 60);
+  --card: oklch(0.98 0.01 70);
+  --border: oklch(0.78 0.03 60);
+  --input: oklch(0.72 0.04 60);
+  --ring: oklch(0.6 0.16 45);
+  --radius: 0rem;
+}
+:where(.dark) .theme-test,
+.theme-test:where(.dark) {
+  --primary: oklch(0.76 0.14 60);
+  --primary-foreground: oklch(0.17 0.035 288);
+  --accent: oklch(0.3 0.05 50);
+  --accent-foreground: oklch(0.88 0.08 60);
+  --secondary: oklch(0.28 0.03 50);
+  --card: oklch(0.21 0.02 50);
+  --border: oklch(0.42 0.04 55);
+  --input: oklch(0.46 0.05 55);
+  --ring: oklch(0.76 0.14 60);
+}
