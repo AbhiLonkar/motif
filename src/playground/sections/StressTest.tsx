@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
+import { RenderProbe } from "@/playground/components/RenderProbe";
+import { AutoplayProgressCarousel } from "@/registry/ui/carousel";
+import { HeroSlides, LogoMarquee } from "./CarouselSection";
+import { AppDock } from "./DockSection";
 import { BackgroundsStress } from "./BackgroundsSection";
 import { MasonryStress } from "./GridsSection";
 import { LoaderStressItem } from "./loaders/LoaderStressItem";
@@ -86,6 +90,9 @@ export function StressTest() {
         ))}
       </PreviewFrame>
 
+      {/* Day 6: autoplaying carousels, a marquee and a magnify dock on one page. */}
+      <CarouselDockStress />
+
       {/* Day 4: every background, one global pointer, and masonry with 1,000 items. */}
       <GlobalPointerStress />
       <BackgroundsStress />
@@ -102,3 +109,38 @@ export function StressTest() {
     </section>
   );
 }
+
+/**
+ * Memoised so the FPS meter's once-a-second update doesn't re-render it: its render probes
+ * then count only the components' own renders (slide changes), never frames or pointer moves.
+ */
+const CarouselDockStress = memo(function CarouselDockStress() {
+  return (
+    <PreviewFrame
+      title="3 autoplay carousels + marquee + magnify dock"
+      description="Each render probe must stay still while slides advance, progress bars fill, the marquee scrolls and the pointer moves over the dock (renders only on slide changes)."
+      previewClassName="block space-y-4"
+    >
+      <div className="grid gap-4 md:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <RenderProbe key={i} label={`carousel ${i + 1}`} className="inline-block">
+            <AutoplayProgressCarousel
+              aria-label={`Stress carousel ${i + 1}`}
+              autoplay={{ interval: 2000 + i * 500 }}
+            >
+              <HeroSlides prefix={`stress-${i}`} />
+            </AutoplayProgressCarousel>
+          </RenderProbe>
+        ))}
+      </div>
+      <RenderProbe label="marquee" className="inline-block">
+        <LogoMarquee />
+      </RenderProbe>
+      <div className="flex justify-center pt-16">
+        <RenderProbe label="dock">
+          <AppDock />
+        </RenderProbe>
+      </div>
+    </PreviewFrame>
+  );
+});

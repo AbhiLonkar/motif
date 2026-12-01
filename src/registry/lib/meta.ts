@@ -142,6 +142,24 @@ export const meta = {
       registryDependencies: ["utils"],
     },
     {
+      name: "use-drag",
+      title: "useDrag",
+      description:
+        "Pointer-Events drag / swipe: axis lock with correct touch-action, pointer capture, velocity, swipe + flick, cancel, click suppression after a drag, RTL-aware direction.",
+      file: "use-drag.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "use-autoplay",
+      title: "useAutoplay",
+      description:
+        "Autoplay timer on the shared frame loop: pauses on hover, focus, hidden tab, offscreen and press; stops after interaction; progress motion value; off under reduced motion.",
+      file: "use-autoplay.ts",
+      dependencies: ["react", "motion"],
+      registryDependencies: ["use-animation-frame", "use-in-view"],
+    },
+    {
       name: "use-image-status",
       title: "useImageStatus",
       description:

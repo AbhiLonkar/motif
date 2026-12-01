@@ -14,10 +14,14 @@ import { textMeta } from "@/registry/ui/text";
 import type { RegistryItemMeta } from "@/registry/types";
 import { paginationMeta } from "@/registry/ui/pagination";
 import { tabsMeta } from "@/registry/ui/tabs";
+import { carouselMeta } from "@/registry/ui/carousel";
+import { dockMeta } from "@/registry/ui/dock";
 import { AccordionsSection } from "./sections/AccordionsSection";
 import { AvatarsSection } from "./sections/AvatarsSection";
 import { PaginationSection } from "./sections/PaginationSection";
 import { TabsSection } from "./sections/TabsSection";
+import { CarouselSection } from "./sections/CarouselSection";
+import { DockSection } from "./sections/DockSection";
 import { BackgroundsSection } from "./sections/BackgroundsSection";
 import { GridsSection } from "./sections/GridsSection";
 import { PointersSection } from "./sections/PointersSection";
@@ -52,4 +56,6 @@ export const families: Family[] = [
   { id: "tabs", meta: tabsMeta, Section: TabsSection },
   { id: "accordions", meta: accordionMeta, Section: AccordionsSection },
   { id: "pagination", meta: paginationMeta, Section: PaginationSection },
+  { id: "carousel", meta: carouselMeta, Section: CarouselSection },
+  { id: "dock", meta: dockMeta, Section: DockSection },
 ];
