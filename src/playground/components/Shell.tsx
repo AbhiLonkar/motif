@@ -94,6 +94,11 @@ export function Shell({
             checked={settings.stressTest}
             onChange={(v) => settings.set("stressTest", v)}
           />
+          <Switch
+            label="Diagnostics"
+            checked={settings.diagnostics}
+            onChange={(v) => settings.set("diagnostics", v)}
+          />
         </div>
       </header>
 

@@ -3,6 +3,7 @@ import { MotionConfig } from "motion/react";
 import { Shell } from "./components/Shell";
 import { families } from "./families";
 import { PlaygroundSettingsProvider, usePlaygroundSettings } from "./lib/settings";
+import { Diagnostics } from "./components/Diagnostics";
 import { StressTest } from "./sections/StressTest";
 
 export function App() {
@@ -21,7 +22,7 @@ function Playground() {
   // Forces the reduced-motion path in every component via MotionConfig.
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeId, setActiveId] = useState(visibleFamilies[0]?.id ?? "");
-  const { stressTest } = usePlaygroundSettings();
+  const { stressTest, mountSections } = usePlaygroundSettings();
 
   // Highlight the nav item for the section nearest the top of the viewport.
   useEffect(() => {
@@ -39,7 +40,7 @@ function Playground() {
     );
     for (const section of sections) observer.observe(section);
     return () => observer.disconnect();
-  }, []);
+  }, [mountSections]);
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
@@ -53,12 +54,19 @@ function Playground() {
         reducedMotion={reducedMotion}
         onReducedMotionChange={setReducedMotion}
       >
-        <div className="space-y-16">
-          {stressTest && <StressTest />}
-          {visibleFamilies.map(({ id, Section }) => (
-            <Section key={id} />
-          ))}
-        </div>
+        {mountSections ? (
+          <div className="space-y-16">
+            {stressTest && <StressTest />}
+            {visibleFamilies.map(({ id, Section }) => (
+              <Section key={id} />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
+            Sections unmounted (Diagnostics → Mount sections). Compare the leak counters now.
+          </p>
+        )}
+        <Diagnostics />
       </Shell>
     </MotionConfig>
   );

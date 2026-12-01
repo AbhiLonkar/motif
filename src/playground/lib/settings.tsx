@@ -11,6 +11,10 @@ export interface PlaygroundSettings {
   rtl: boolean;
   /** Render the stress-test section (many skeletons, loaders and split-text headings). */
   stressTest: boolean;
+  /** Show the floating diagnostics panel (leak counters, remount controls). */
+  diagnostics: boolean;
+  /** Mount the family sections (unmount to check for leaked listeners / observers / rAF). */
+  mountSections: boolean;
 }
 
 interface SettingsContextValue extends PlaygroundSettings {
@@ -26,6 +30,8 @@ const URL_PARAMS: Record<keyof PlaygroundSettings, string> = {
   failNetwork: "fail",
   rtl: "rtl",
   stressTest: "stress",
+  diagnostics: "diag",
+  mountSections: "mount",
 };
 
 function initialSettings(): PlaygroundSettings {
@@ -37,6 +43,9 @@ function initialSettings(): PlaygroundSettings {
     failNetwork: flag("failNetwork"),
     rtl: flag("rtl"),
     stressTest: flag("stressTest"),
+    diagnostics: flag("diagnostics"),
+    // Mounted unless explicitly ?mount=0.
+    mountSections: params.get(URL_PARAMS.mountSections) !== "0",
   };
 }
 

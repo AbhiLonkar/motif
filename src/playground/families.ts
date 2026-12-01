@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 import { avatarMeta } from "@/registry/ui/avatar";
+import { backgroundMeta } from "@/registry/ui/background";
+import { gridMeta } from "@/registry/ui/grid";
+import { pointerMeta } from "@/registry/ui/pointer";
 import { badgeMeta } from "@/registry/ui/badge";
 import { buttonMeta } from "@/registry/ui/button";
 import { cardMeta } from "@/registry/ui/card";
@@ -9,6 +12,9 @@ import { skeletonMeta } from "@/registry/ui/skeleton";
 import { textMeta } from "@/registry/ui/text";
 import type { RegistryItemMeta } from "@/registry/types";
 import { AvatarsSection } from "./sections/AvatarsSection";
+import { BackgroundsSection } from "./sections/BackgroundsSection";
+import { GridsSection } from "./sections/GridsSection";
+import { PointersSection } from "./sections/PointersSection";
 import { BadgesSection } from "./sections/BadgesSection";
 import { ButtonsSection } from "./sections/ButtonsSection";
 import { CardsSection } from "./sections/CardsSection";
@@ -34,4 +40,7 @@ export const families: Family[] = [
   { id: "loaders", meta: loaderMeta, Section: LoadersSection },
   { id: "skeletons", meta: skeletonMeta, Section: SkeletonsSection },
   { id: "separators", meta: separatorMeta, Section: SeparatorsSection },
+  { id: "backgrounds", meta: backgroundMeta, Section: BackgroundsSection },
+  { id: "pointers", meta: pointerMeta, Section: PointersSection },
+  { id: "grids", meta: gridMeta, Section: GridsSection },
 ];

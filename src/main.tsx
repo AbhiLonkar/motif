@@ -1,3 +1,5 @@
+// Playground-only diagnostics; must be the first import (see the file).
+import "@/playground/lib/install-leak-monitor";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/styles/globals.css";

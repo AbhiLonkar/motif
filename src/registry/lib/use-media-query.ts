@@ -29,3 +29,17 @@ export function useMediaQuery(query: string, defaultValue = false) {
 export function useCanHover() {
   return useMediaQuery("(hover: hover) and (pointer: fine)");
 }
+
+/** True on touch-first devices (no hover or a coarse primary pointer). Custom pointers bail out here. */
+export function useIsTouch() {
+  return useMediaQuery("(hover: none), (pointer: coarse)");
+}
+
+/**
+ * The OS "reduce motion" setting only. Components should prefer motion's
+ * `useReducedMotionConfig()`, which also honours `<MotionConfig reducedMotion>`; use this
+ * only outside motion-aware code.
+ */
+export function usePrefersReducedMotion() {
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
+}

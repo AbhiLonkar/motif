@@ -55,7 +55,8 @@ export const meta = {
     {
       name: "use-media-query",
       title: "useMediaQuery",
-      description: "Subscribe to a media query; includes useCanHover() for touch detection.",
+      description:
+        "Subscribe to a media query; plus useCanHover(), useIsTouch(), usePrefersReducedMotion().",
       file: "use-media-query.ts",
       dependencies: ["react"],
       registryDependencies: [],
@@ -84,6 +85,42 @@ export const meta = {
         "Delay showing a loader (avoid flashes) and keep it for a minimum duration (avoid flicker).",
       file: "use-minimum-loading.ts",
       dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "use-animation-frame",
+      title: "useAnimationFrame",
+      description:
+        "One shared requestAnimationFrame loop for all subscribers; stops while the tab is hidden.",
+      file: "use-animation-frame.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "use-resize-observer",
+      title: "useResizeObserver",
+      description:
+        "Element size via ResizeObserver, rAF-batched; callback mode updates no React state.",
+      file: "use-resize-observer.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "use-canvas",
+      title: "useCanvas",
+      description:
+        "2D canvas sized to its parent × capped DPR; animates on the shared loop only while visible.",
+      file: "use-canvas.ts",
+      dependencies: ["react"],
+      registryDependencies: ["use-animation-frame"],
+    },
+    {
+      name: "use-pointer",
+      title: "usePointer",
+      description:
+        "Single shared passive pointermove listener exposed as motion values; no re-render per move.",
+      file: "use-pointer.ts",
+      dependencies: ["react", "motion"],
       registryDependencies: [],
     },
     {

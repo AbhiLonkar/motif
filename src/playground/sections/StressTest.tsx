@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
+import { BackgroundsStress } from "./BackgroundsSection";
+import { MasonryStress } from "./GridsSection";
 import { LoaderStressItem } from "./loaders/LoaderStressItem";
+import { GlobalPointerStress } from "./PointersSection";
 import { SkeletonStressItem } from "./skeletons/SkeletonStressItem";
 import { TextStressItem } from "./TextsSection";
 
@@ -63,8 +66,9 @@ export function StressTest() {
         </p>
       </div>
       <p className="max-w-2xl text-muted-foreground">
-        {SKELETONS} skeletons, {LOADERS} loaders and {HEADINGS} split-text headings. Scroll and
-        toggle Reduce motion while watching the meter.
+        {SKELETONS} skeletons, {LOADERS} loaders, {HEADINGS} split-text headings, every background,
+        a global pointer and a 1,000-item masonry grid. Scroll, move the pointer and toggle Reduce
+        motion while watching the meter.
       </p>
 
       <PreviewFrame title={`${HEADINGS} split-text headings`} previewClassName="block space-y-2">
@@ -81,6 +85,11 @@ export function StressTest() {
           <LoaderStressItem key={i} index={i} />
         ))}
       </PreviewFrame>
+
+      {/* Day 4: every background, one global pointer, and masonry with 1,000 items. */}
+      <GlobalPointerStress />
+      <BackgroundsStress />
+      <MasonryStress />
 
       <PreviewFrame
         title={`${SKELETONS} skeletons`}
