@@ -48,6 +48,41 @@ import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { BASE_LATENCY_MS, SLOW_NETWORK_MS } from "@/playground/lib/mock";
 import { PasswordDemo, SearchDemo, TextareaDemo, VariantsDemo } from "./forms/TextInputsDemos";
 import { MaskedDemo, NumberDemo, OTPDemo, TagsDemo } from "./forms/SpecialInputsDemos";
+import {
+  AnimatedRadioDemo,
+  CheckboxCardDemo,
+  CheckboxDemo,
+  CheckboxGroupDemo,
+  DrawCheckboxDemo,
+  MediaRadioDemo,
+  RadioCardDemo,
+  RadioGroupDemo,
+  SegmentedRadioDemo,
+} from "./forms/ChoiceDemos";
+import {
+  AsyncSwitchDemo,
+  SwitchDemo,
+  SwitchVariantsDemo,
+  ToggleGroupDemo,
+  ToggleGroupVariantsDemo,
+} from "./forms/SwitchToggleDemos";
+import {
+  AsyncSelectDemo,
+  NativeSelectDemo,
+  SelectDemo,
+  SelectPlacementDemo,
+  SelectVariantsDemo,
+  VirtualSelectDemo,
+} from "./forms/SelectDemos";
+import {
+  PriceRangeSliderDemo,
+  SliderDemo,
+  SpringSliderDemo,
+  SteppedSliderDemo,
+  VolumeSliderDemo,
+} from "./forms/SliderDemos";
+import { FileUploadDemo, FileUploadVariantsDemo, UploaderDemo } from "./forms/FileUploadDemos";
+import { formsMetas } from "./forms/forms-metas";
 import { SectionHeader } from "./SectionHeader";
 
 const sizeOptions: readonly SegmentedOption<InputSize>[] = [
@@ -568,8 +603,8 @@ export function FormsSection() {
       <SectionHeader
         id="forms-title"
         title="Forms"
-        description="Field primitives, text inputs and a small validation engine. Every input is a real <input>: uncontrolled with FormData, controlled, or with React Hook Form."
-        count={fieldMeta.variants.length + inputMeta.variants.length + formMeta.variants.length}
+        description="Field primitives, text inputs, choice controls (checkbox, radio, switch, toggle group), selects, sliders and a small validation engine. Every input is a real <input>: uncontrolled with FormData, controlled, or with React Hook Form."
+        count={formsMetas.reduce((n, m) => n + m.variants.length, 0)}
       />
       <aside className="rounded-xl border border-dashed border-border bg-muted/40 p-4 text-sm text-muted-foreground">
         <p className="font-semibold text-foreground">Manual checks</p>
@@ -593,6 +628,34 @@ export function FormsSection() {
       <TagsDemo />
       <MaskedDemo />
       <VariantsDemo />
+      <CheckboxDemo />
+      <DrawCheckboxDemo />
+      <CheckboxGroupDemo />
+      <CheckboxCardDemo />
+      <RadioGroupDemo />
+      <RadioCardDemo />
+      <SegmentedRadioDemo />
+      <MediaRadioDemo />
+      <AnimatedRadioDemo />
+      <SwitchDemo />
+      <AsyncSwitchDemo />
+      <SwitchVariantsDemo />
+      <ToggleGroupDemo />
+      <ToggleGroupVariantsDemo />
+      <NativeSelectDemo />
+      <SelectDemo />
+      <SelectVariantsDemo />
+      <VirtualSelectDemo />
+      <AsyncSelectDemo />
+      <SelectPlacementDemo />
+      <SliderDemo />
+      <PriceRangeSliderDemo />
+      <SteppedSliderDemo />
+      <VolumeSliderDemo />
+      <SpringSliderDemo />
+      <FileUploadDemo />
+      <UploaderDemo />
+      <FileUploadVariantsDemo />
       <ValidationLab />
       <IntegrationDemos />
     </section>

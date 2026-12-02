@@ -16,9 +16,7 @@ import { paginationMeta } from "@/registry/ui/pagination";
 import { tabsMeta } from "@/registry/ui/tabs";
 import { carouselMeta } from "@/registry/ui/carousel";
 import { dockMeta } from "@/registry/ui/dock";
-import { fieldMeta } from "@/registry/ui/field";
 import { formMeta } from "@/registry/ui/form";
-import { inputMeta } from "@/registry/ui/input";
 import { AccordionsSection } from "./sections/AccordionsSection";
 import { AvatarsSection } from "./sections/AvatarsSection";
 import { PaginationSection } from "./sections/PaginationSection";
@@ -26,6 +24,9 @@ import { TabsSection } from "./sections/TabsSection";
 import { CarouselSection } from "./sections/CarouselSection";
 import { DockSection } from "./sections/DockSection";
 import { FormsSection } from "./sections/FormsSection";
+import { formsMetas } from "./sections/forms/forms-metas";
+import { ExampleFormsSection } from "./sections/ExampleFormsSection";
+import { examplesMeta } from "./sections/forms/examples/examples-meta";
 import { BackgroundsSection } from "./sections/BackgroundsSection";
 import { GridsSection } from "./sections/GridsSection";
 import { PointersSection } from "./sections/PointersSection";
@@ -64,12 +65,13 @@ export const families: Family[] = [
   { id: "dock", meta: dockMeta, Section: DockSection },
   {
     id: "forms",
-    // One nav entry for the three form families (field, input, form).
+    // One nav entry for all form families (see formsMetas).
     meta: {
       ...formMeta,
       title: "Forms",
-      variants: [...fieldMeta.variants, ...inputMeta.variants, ...formMeta.variants],
+      variants: formsMetas.flatMap((m) => m.variants),
     },
     Section: FormsSection,
   },
+  { id: "examples", meta: examplesMeta, Section: ExampleFormsSection },
 ];

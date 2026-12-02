@@ -540,7 +540,7 @@ export function Dock({
 
 /* -------------------------------------------------------------------------------------------------
  * More (overflow disclosure)
- * TODO(overlays day): replace the in-place disclosure with the Dropdown menu.
+ * TODO(overlays day): replace the in-place disclosure with the Dropdown menu (positioned with @/lib/floating, Day 9).
  * -----------------------------------------------------------------------------------------------*/
 
 function DockMoreButton({
@@ -808,7 +808,7 @@ export type DockLabelPartProps = Omit<React.ComponentProps<"span">, "style"> & {
 /**
  * The visual label of an item (decorative, `aria-hidden`: the name comes from `label`).
  * Shown on hover and on keyboard focus.
- * TODO(overlays day): swap the tooltip mode for the Tooltip component.
+ * TODO(overlays day): swap the tooltip mode for the Tooltip component (positioned with @/lib/floating, Day 9).
  */
 export function DockLabel({
   mode = "tooltip",

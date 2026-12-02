@@ -177,6 +177,24 @@ export const meta = {
       dependencies: ["react"],
       registryDependencies: [],
     },
+    {
+      name: "floating",
+      title: "Floating panel",
+      description:
+        "The only way floating UI is positioned: useFloatingPanel / FloatingPanel (floating-ui) with side + align, offset, flip, shift, size, arrow, RTL, portal, z-index tokens, a layer stack (Escape closes the top-most layer), outside-press / focus-out dismiss and focus return.",
+      file: "floating.tsx",
+      dependencies: ["react", "react-dom", "@floating-ui/react-dom", "motion"],
+      registryDependencies: ["utils", "motion-tokens", "use-merged-refs"],
+    },
+    {
+      name: "use-virtual-list",
+      title: "useVirtualList",
+      description:
+        "Fixed-row-height windowing for one scroll container: visible range, overscan and scrollToIndex; state changes only when the window changes.",
+      file: "use-virtual-list.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
   ],
 } satisfies RegistryItemMeta;
 
