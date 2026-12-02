@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MotionConfig } from "motion/react";
 import { describe, expect, it, vi } from "vitest";
 import { expectNoAxeViolations } from "@/test/axe";
+import { must } from "@/test/must";
 import {
   Carousel,
   CarouselContent,
@@ -45,7 +46,7 @@ function TestCarousel({ count = 3, playPause = false, ...props }: TestProps) {
 const slides = () => screen.getAllByRole("group", { name: /of \d+$/ });
 const activeIndex = () => slides().findIndex((s) => s.getAttribute("data-state") === "active");
 const track = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>("[data-slot=carousel-content]")!;
+  must(container.querySelector<HTMLElement>("[data-slot=carousel-content]"));
 
 describe("Carousel ARIA", () => {
   it("renders the APG region and slide roles", () => {
@@ -320,7 +321,7 @@ describe("CarouselImage", () => {
       "data-slot",
       "carousel-image-fallback",
     );
-    const img = document.querySelector("img")!;
+    const img = must(document.querySelector("img"));
     expect(img).toHaveAttribute("loading", "eager"); // neighbour of the selected slide
     act(() => {
       img.dispatchEvent(new Event("error"));

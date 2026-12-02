@@ -160,6 +160,15 @@ export const meta = {
       registryDependencies: ["use-animation-frame", "use-in-view"],
     },
     {
+      name: "use-field",
+      title: "Field context",
+      description:
+        "Field context + useFieldControl: wires inputs to labels, descriptions, errors and form state (id, aria-describedby, aria-invalid, required, name, touched).",
+      file: "use-field.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
       name: "use-image-status",
       title: "useImageStatus",
       description:
