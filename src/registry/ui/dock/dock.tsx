@@ -8,6 +8,7 @@ import { useMergedRefs } from "@/lib/use-merged-refs";
 import { useAnimationFrame } from "@/lib/use-animation-frame";
 import { usePointer } from "@/lib/use-pointer";
 import { useCanHover } from "@/lib/use-media-query";
+import { TooltipPanel, TooltipProvider, useTooltip } from "@/lib/tooltip";
 import {
   RovingFocusProvider,
   useRovingFocus,
@@ -532,7 +533,11 @@ export function Dock({
           classNames?.list,
         )}
       >
-        {toolbar ? <RovingFocusProvider value={roving}>{content}</RovingFocusProvider> : content}
+        {/* One tooltip group per dock: the first label waits briefly, then moving along the dock
+            shows the next label instantly (skip delay). */}
+        <TooltipProvider delayDuration={DOCK_TOOLTIP_DELAY}>
+          {toolbar ? <RovingFocusProvider value={roving}>{content}</RovingFocusProvider> : content}
+        </TooltipProvider>
       </List>
     </Root>
   );
@@ -540,7 +545,7 @@ export function Dock({
 
 /* -------------------------------------------------------------------------------------------------
  * More (overflow disclosure)
- * TODO(overlays day): replace the in-place disclosure with the Dropdown menu (positioned with @/lib/floating, Day 9).
+ * TODO(Day 10): replace the in-place disclosure with the Dropdown menu (built on @/lib/floating).
  * -----------------------------------------------------------------------------------------------*/
 
 function DockMoreButton({
@@ -648,6 +653,11 @@ export function DockItem({
   children,
   onFocus,
   onBlur,
+  onPointerEnter,
+  onPointerLeave,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
   ...props
 }: DockItemProps) {
   const ctx = useDockContext("DockItem");
@@ -671,6 +681,19 @@ export function DockItem({
   const mode = labelMode ?? ctx.labels;
   const magnified = ctx.magnifies && ctx.focusedId === id;
   const setFocusedId = ctx.setFocusedId;
+  // Tooltip label (shared core with the Tooltip family): hover with a short delay, keyboard
+  // focus, Escape (top-most layer), no tooltip on tap. Anchored to the item wrapper, which is
+  // never transformed; the label follows magnification through the same motion values.
+  const tooltip = useTooltip({ disabled: mode !== "tooltip" || hidden });
+  const { setAnchor } = tooltip;
+  const tooltipTrigger = mode === "tooltip" ? tooltip.triggerHandlers : null;
+  const wrapperRef = React.useCallback(
+    (node: HTMLElement | null) => {
+      setAnchor(node);
+      return register(node);
+    },
+    [register, setAnchor],
+  );
 
   const handleFocus = (event: React.FocusEvent<HTMLElement>) => {
     roving.onFocus?.();
@@ -710,8 +733,25 @@ export function DockItem({
     "data-slot": "dock-item-control",
     "data-active": dataAttr(active),
     "aria-disabled": disabled || undefined,
-    onFocus: composeEventHandlers(onFocus, handleFocus),
-    onBlur: composeEventHandlers(onBlur, handleBlur),
+    onFocus: composeEventHandlers(onFocus, (event: React.FocusEvent<HTMLElement>) => {
+      handleFocus(event);
+      tooltipTrigger?.onFocus();
+    }),
+    onBlur: composeEventHandlers(onBlur, () => {
+      handleBlur();
+      tooltipTrigger?.onBlur();
+    }),
+    onPointerEnter: composeEventHandlers(onPointerEnter, (event: React.PointerEvent<HTMLElement>) =>
+      tooltipTrigger?.onPointerEnter(event),
+    ),
+    onPointerLeave: composeEventHandlers(onPointerLeave, (event: React.PointerEvent<HTMLElement>) =>
+      tooltipTrigger?.onPointerLeave(event),
+    ),
+    onPointerDown: composeEventHandlers(onPointerDown, (event: React.PointerEvent<HTMLElement>) =>
+      tooltipTrigger?.onPointerDown(event),
+    ),
+    onPointerUp: composeEventHandlers(onPointerUp, () => tooltipTrigger?.onPointerUp()),
+    onPointerCancel: composeEventHandlers(onPointerCancel, () => tooltipTrigger?.onPointerCancel()),
     className: cn(dockControlClassName, mode === "below" && "flex-col", classNames?.control),
     ...props,
   };
@@ -754,7 +794,7 @@ export function DockItem({
   const Wrapper = (nav ? "li" : "div") as "div";
   return (
     <Wrapper
-      ref={register}
+      ref={wrapperRef}
       data-slot="dock-item"
       data-active={dataAttr(active)}
       data-disabled={dataAttr(disabled)}
@@ -784,12 +824,30 @@ export function DockItem({
         >
           {control}
         </motion.div>
-        {(mode === "tooltip" || mode === "expand") && (
-          <DockLabel mode={mode} lift={lift} className={classNames?.label}>
+        {mode === "expand" && (
+          <DockLabel mode="expand" lift={lift} className={classNames?.label}>
             {label}
           </DockLabel>
         )}
       </motion.div>
+      {mode === "tooltip" && (
+        <TooltipPanel
+          tooltip={tooltip}
+          side={!vertical ? "top" : ctx.position === "end" ? "start" : "end"}
+          align="center"
+          offset={8}
+        >
+          {/* Decorative: the item's name already is `label` (no aria-describedby, read once). */}
+          <motion.span
+            aria-hidden
+            data-slot="dock-label"
+            style={vertical ? { x: lift, y: shift } : { x: shift, y: lift }}
+            className={cn(dockLabelClassName, classNames?.label)}
+          >
+            {label}
+          </motion.span>
+        </TooltipPanel>
+      )}
     </Wrapper>
   );
 }
@@ -798,17 +856,25 @@ export function DockItem({
  * Parts
  * -----------------------------------------------------------------------------------------------*/
 
+const DOCK_TOOLTIP_DELAY = 150;
+
+const dockLabelClassName =
+  "block rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium whitespace-nowrap text-popover-foreground shadow-md";
+
 export type DockLabelPartProps = Omit<React.ComponentProps<"span">, "style"> & {
-  /** "tooltip" (hover / focus of the item) or "expand" (hover / focus anywhere in the dock). */
+  /**
+   * "expand" (hover / focus anywhere in the dock) or "tooltip" (hover / focus of the item, CSS
+   * only). DockItem's own tooltip labels use the floating tooltip core instead; this part is
+   * for custom items.
+   */
   mode?: "tooltip" | "expand";
   /** Offset motion value from the magnification loop. */
   lift?: MotionValue<number>;
 };
 
 /**
- * The visual label of an item (decorative, `aria-hidden`: the name comes from `label`).
- * Shown on hover and on keyboard focus.
- * TODO(overlays day): swap the tooltip mode for the Tooltip component (positioned with @/lib/floating, Day 9).
+ * An in-place visual label (decorative, `aria-hidden`: the name comes from `label`), shown on
+ * hover and on keyboard focus. Used by DockItem for `labels="expand"`.
  */
 export function DockLabel({
   mode = "tooltip",
@@ -838,8 +904,8 @@ export function DockLabel({
       <motion.span
         style={lift ? (vertical ? { x: lift } : { y: lift }) : undefined}
         className={cn(
-          "block rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium whitespace-nowrap text-popover-foreground opacity-0 shadow-md",
-          "transition-opacity duration-motion-fast ease-motion-out",
+          dockLabelClassName,
+          "opacity-0 transition-opacity duration-motion-fast ease-motion-out",
           ctx.reduceMotion && "transition-none",
           show,
           className,

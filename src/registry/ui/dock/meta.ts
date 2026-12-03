@@ -25,6 +25,7 @@ export const meta = {
         "use-pointer",
         "use-media-query",
         "use-roving-focus",
+        "tooltip-core",
       ],
       cssVars: [
         { name: "--dock-item-size", default: "2.75rem", description: "Item size (≥ 44px)" },
@@ -44,7 +45,11 @@ export const meta = {
         { name: "more", dataSlot: "dock-more", description: "“More” overflow item" },
         { name: "item", dataSlot: "dock-item", description: "Item wrapper" },
         { name: "control", dataSlot: "dock-item-control", description: "Button / link" },
-        { name: "label", dataSlot: "dock-label", description: "Tooltip / expanding label" },
+        {
+          name: "label",
+          dataSlot: "dock-label",
+          description: "Tooltip label (floating, tooltip layer) / expanding label",
+        },
         { name: "icon", dataSlot: "dock-icon", description: "Icon wrapper" },
         { name: "badge", dataSlot: "dock-badge", description: "Count badge" },
         { name: "indicator", dataSlot: "dock-indicator", description: "Running dot" },

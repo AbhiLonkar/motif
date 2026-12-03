@@ -324,3 +324,50 @@ describe("Dock overflow 'more'", () => {
 // Keep React in scope for JSX in older setups.
 void React;
 void act;
+
+describe("Dock tooltip labels (floating tooltip core)", () => {
+  const label = (name: string) =>
+    screen
+      .queryAllByText(name, { selector: "[data-slot=dock-label]" })
+      .find(
+        (el) => el.closest("[data-slot=floating-panel]")?.getAttribute("data-state") === "open",
+      );
+
+  it("shows a decorative label on keyboard focus, in the tooltip layer, without changing names", async () => {
+    const user = userEvent.setup();
+    render(<Toolbar />);
+    await user.tab();
+    const finder = screen.getByRole("button", { name: /^Finder\s?, running$/ });
+    expect(finder).toHaveFocus();
+    const shown = label("Finder");
+    expect(shown).toBeTruthy();
+    expect(shown).toHaveAttribute("aria-hidden", "true");
+    expect(shown?.closest("[data-slot=floating-panel]")).toHaveStyle({
+      zIndex: "var(--z-tooltip, 1600)",
+    });
+    expect(finder).not.toHaveAttribute("aria-describedby");
+    // Arrow keys move the label with focus (one at a time).
+    await user.keyboard("{ArrowRight}");
+    expect(label("Finder")).toBeUndefined();
+    expect(label("Mail")).toBeTruthy();
+  });
+
+  it("Escape hides the label; a mouse click doesn't show one", async () => {
+    const user = userEvent.setup();
+    render(<Toolbar />);
+    await user.tab();
+    expect(label("Finder")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(label("Finder")).toBeUndefined();
+    expect(screen.getByRole("button", { name: /^Finder/ })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: /^Mail/ }));
+    expect(label("Mail")).toBeUndefined();
+  });
+
+  it("labels='none' renders no tooltip", async () => {
+    const user = userEvent.setup();
+    render(<Toolbar labels="none" />);
+    await user.tab();
+    expect(screen.queryAllByText("Finder", { selector: "[data-slot=dock-label]" })).toHaveLength(0);
+  });
+});

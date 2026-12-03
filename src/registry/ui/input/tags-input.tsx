@@ -461,6 +461,8 @@ export function TagsInput({
               return;
             }
             if (key === "Escape" && highlighted) {
+              // Handled here: don't also close a surrounding dialog / popover (layer stack).
+              event.preventDefault();
               setHighlighted(false);
               return;
             }

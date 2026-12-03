@@ -25,6 +25,9 @@ import { CarouselSection } from "./sections/CarouselSection";
 import { DockSection } from "./sections/DockSection";
 import { FormsSection } from "./sections/FormsSection";
 import { formsMetas } from "./sections/forms/forms-metas";
+import { OverlaysSection } from "./sections/OverlaysSection";
+import { overlaysMetas } from "./sections/overlays/overlays-metas";
+import { dialogMeta } from "@/registry/ui/dialog";
 import { ExampleFormsSection } from "./sections/ExampleFormsSection";
 import { examplesMeta } from "./sections/forms/examples/examples-meta";
 import { BackgroundsSection } from "./sections/BackgroundsSection";
@@ -74,4 +77,10 @@ export const families: Family[] = [
     Section: FormsSection,
   },
   { id: "examples", meta: examplesMeta, Section: ExampleFormsSection },
+  {
+    id: "overlays",
+    // One nav entry for all overlay families (see overlaysMetas).
+    meta: { ...dialogMeta, title: "Overlays", variants: overlaysMetas.flatMap((m) => m.variants) },
+    Section: OverlaysSection,
+  },
 ];

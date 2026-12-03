@@ -195,6 +195,24 @@ export const meta = {
       dependencies: ["react"],
       registryDependencies: [],
     },
+    {
+      name: "overlay",
+      title: "Overlay foundations",
+      description:
+        "useOverlay (layer stack + scroll lock + background inert/aria-hidden + focus trap + dismissal interception), plus useScrollLock / lockScroll (ref-counted, no layout shift, iOS-safe), hideOthers, useFocusTrap, useDismissRequest, OverlayPortal (SSR-safe) and useVisualViewportVars.",
+      file: "overlay.tsx",
+      dependencies: ["react", "react-dom"],
+      registryDependencies: ["floating"],
+    },
+    {
+      name: "tooltip-core",
+      title: "Tooltip core",
+      description:
+        "useTooltip + TooltipPanel + TooltipProvider: hover delay, keyboard focus, hoverable content with a close grace, persistence while hovered / focused, Escape via the layer stack, skip-delay groups (one open at a time), opt-in long press on touch. Shared by the Tooltip family and Dock.",
+      file: "tooltip.tsx",
+      dependencies: ["react"],
+      registryDependencies: ["floating", "use-controllable-state"],
+    },
   ],
 } satisfies RegistryItemMeta;
 

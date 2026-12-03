@@ -4,6 +4,7 @@ import {
   arrow as arrowMiddleware,
   autoUpdate,
   flip,
+  hide as hideMiddleware,
   offset as offsetMiddleware,
   shift,
   size as sizeMiddleware,
@@ -23,6 +24,46 @@ import { mergeRefs } from "@/lib/use-merged-refs";
 export type FloatingSide = "top" | "bottom" | "left" | "right" | "start" | "end";
 export type FloatingAlign = "start" | "center" | "end";
 export type PhysicalSide = "top" | "bottom" | "left" | "right";
+
+/**
+ * A non-DOM anchor (text selection, pointer coordinates...): anything with a
+ * getBoundingClientRect. `contextElement` (optional) is used for scroll ancestors and direction.
+ */
+export interface VirtualAnchor {
+  getBoundingClientRect: () => {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    top: number;
+    left: number;
+    right: number;
+    bottom: number;
+  };
+  contextElement?: Element;
+}
+
+/** A virtual anchor from viewport coordinates (e.g. a pointer position or a caret). */
+export function createVirtualAnchor(
+  rect: { x: number; y: number; width?: number; height?: number },
+  contextElement?: Element,
+): VirtualAnchor {
+  const width = rect.width ?? 0;
+  const height = rect.height ?? 0;
+  return {
+    getBoundingClientRect: () => ({
+      x: rect.x,
+      y: rect.y,
+      width,
+      height,
+      top: rect.y,
+      left: rect.x,
+      right: rect.x + width,
+      bottom: rect.y + height,
+    }),
+    contextElement,
+  };
+}
 
 /** Why a layer asked to close. */
 export type DismissReason = "escape" | "outside-press" | "focus-out";
@@ -60,6 +101,8 @@ interface Layer {
   escape: boolean;
   outsidePress: boolean;
   focusOut: boolean;
+  /** Modal layers stop the outside-press / focus-out walk: layers below never see the event. */
+  modal: boolean;
 }
 
 /**
@@ -85,6 +128,7 @@ function onPointerDown(event: PointerEvent) {
   for (const layer of [...layers].reverse()) {
     if (layer.contains(target)) break;
     if (layer.outsidePress) layer.dismiss("outside-press");
+    if (layer.modal) break;
   }
 }
 
@@ -95,6 +139,7 @@ function onFocusIn(event: FocusEvent) {
   for (const layer of [...layers].reverse()) {
     if (layer.contains(target)) break;
     if (layer.focusOut) layer.dismiss("focus-out");
+    if (layer.modal) break;
   }
 }
 
@@ -132,7 +177,24 @@ export function getOpenLayerCount() {
   return layers.length;
 }
 
-const LayerDepthContext = React.createContext(0);
+/** True when `node` is inside any open layer stacked above the layer `id`. */
+function isInLayerAbove(id: symbol, node: Node) {
+  const index = layers.findIndex((l) => l.id === id);
+  if (index === -1) return false;
+  return layers.slice(index + 1).some((layer) => layer.contains(node));
+}
+
+/**
+ * Nesting depth of layers in the React tree. Every component that opens a layer and renders
+ * content (FloatingPanel, dialogs, sheets) provides `depth + 1` around that content, so layers
+ * opened inside it always stack above it.
+ */
+export const LayerDepthContext = React.createContext(0);
+
+/** The current layer depth (0 outside any layer). */
+export function useLayerDepth() {
+  return React.useContext(LayerDepthContext);
+}
 
 export interface UseDismissableLayerOptions {
   open: boolean;
@@ -146,6 +208,11 @@ export interface UseDismissableLayerOptions {
   outsidePress?: boolean;
   /** Close when focus moves outside. Default false (selects keep focus on the trigger). */
   focusOut?: boolean;
+  /**
+   * Modal layer (dialogs): an outside press / focus move is never passed on to layers below.
+   * Default false.
+   */
+  modal?: boolean;
 }
 
 /**
@@ -159,17 +226,21 @@ export function useDismissableLayer({
   escape = true,
   outsidePress = true,
   focusOut = false,
+  modal = false,
 }: UseDismissableLayerOptions) {
   const depth = React.useContext(LayerDepthContext);
   const latest = React.useRef({ onDismiss, getElements });
+  const idRef = React.useRef<symbol | null>(null);
   React.useEffect(() => {
     latest.current = { onDismiss, getElements };
   });
 
   React.useEffect(() => {
     if (!open) return;
-    return pushLayer({
-      id: Symbol("layer"),
+    const id = Symbol("layer");
+    idRef.current = id;
+    const pop = pushLayer({
+      id,
       depth,
       dismiss: (reason) => latest.current.onDismiss(reason),
       contains: (node) =>
@@ -177,8 +248,21 @@ export function useDismissableLayer({
       escape,
       outsidePress,
       focusOut,
+      modal,
     });
-  }, [open, depth, escape, outsidePress, focusOut]);
+    return () => {
+      pop();
+      if (idRef.current === id) idRef.current = null;
+    };
+  }, [open, depth, escape, outsidePress, focusOut, modal]);
+
+  return {
+    /** True when `node` belongs to a layer opened above this one (e.g. a popover in a dialog). */
+    isInLayerAbove: React.useCallback((node: Node) => {
+      const id = idRef.current;
+      return id ? isInLayerAbove(id, node) : false;
+    }, []),
+  };
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -251,6 +335,8 @@ export interface UseFloatingPanelOptions {
   dir?: "ltr" | "rtl";
   /** Reposition on scroll, resize and layout changes while open. Default true. */
   autoUpdate?: boolean;
+  /** Hide the panel (visibility) while its anchor is scrolled out of view. Default false. */
+  hideWhenDetached?: boolean;
 }
 
 /**
@@ -275,6 +361,7 @@ export function useFloatingPanel({
   arrow = false,
   dir: dirProp,
   autoUpdate: autoUpdateEnabled = true,
+  hideWhenDetached = false,
 }: UseFloatingPanelOptions) {
   const arrowRef = React.useRef<HTMLElement | null>(null);
   const arrowSize = arrow === true ? 8 : arrow === false ? 0 : arrow;
@@ -307,14 +394,20 @@ export function useFloatingPanel({
       ...(arrowSize > 0
         ? [arrowMiddleware({ element: arrowRef, padding: Math.max(arrowSize, 8) })]
         : []),
+      ...(hideWhenDetached ? [hideMiddleware({ strategy: "referenceHidden" })] : []),
     ],
   });
 
   const { refs, placement, middlewareData } = floating;
   const reference = refs.reference.current;
   React.useLayoutEffect(() => {
-    if (dirProp || !open || !(reference instanceof Element)) return;
-    const next = getComputedStyle(reference).direction === "rtl" ? "rtl" : "ltr";
+    if (dirProp || !open || !reference) return;
+    const element =
+      reference instanceof Element
+        ? reference
+        : ((reference as { contextElement?: Element }).contextElement ?? null);
+    if (!element) return;
+    const next = getComputedStyle(element).direction === "rtl" ? "rtl" : "ltr";
     setDetectedDir((current) => (current === next ? current : next));
   }, [dirProp, open, reference]);
 
@@ -353,6 +446,8 @@ export function useFloatingPanel({
     isPositioned: floating.isPositioned,
     update: floating.update,
     transformOrigin: getTransformOrigin(resolved.side, resolved.align, dir),
+    /** True while the anchor is scrolled out of view (only with `hideWhenDetached`). */
+    referenceHidden: Boolean(middlewareData.hide?.referenceHidden),
   };
 }
 
@@ -365,8 +460,8 @@ export type FloatingPanelProps = Omit<React.ComponentProps<"div">, "children"> &
     open: boolean;
     /** Called with the new state and why (escape, outside-press, focus-out). */
     onOpenChange?: (open: boolean, reason: DismissReason) => void;
-    /** The trigger / anchor element the panel is positioned against. */
-    anchor: HTMLElement | null;
+    /** The trigger / anchor element (or a virtual anchor) the panel is positioned against. */
+    anchor: HTMLElement | VirtualAnchor | null;
     children?: React.ReactNode;
     /** Portal target. Default document.body. `null` renders in place (no portal). */
     container?: HTMLElement | null;
@@ -386,7 +481,29 @@ export type FloatingPanelProps = Omit<React.ComponentProps<"div">, "children"> &
     arrowClassName?: string;
     /** Extra elements that count as "inside" for outside-press (e.g. a sibling toolbar). */
     insideElements?: (Element | null | undefined)[];
+    /** Modal layer: outside presses / focus moves are never passed to layers below. */
+    modal?: boolean;
+    /** Animate enter / exit. Default true (false: appear instantly, e.g. switching tooltips). */
+    animate?: boolean;
   };
+
+/** Layer info for code rendered inside a FloatingPanel (focus traps, nested layers). */
+export interface FloatingLayerInfo {
+  /** True when `node` belongs to a layer opened above this panel. */
+  isInLayerAbove: (node: Node) => boolean;
+  /**
+   * The panel has its first position and is visible. Move focus into it only after this: before
+   * it the panel is `visibility: hidden` and nothing inside can take focus.
+   */
+  isPositioned: boolean;
+}
+
+const FloatingLayerContext = React.createContext<FloatingLayerInfo | null>(null);
+
+/** The surrounding FloatingPanel's layer (null outside one). */
+export function useFloatingLayer() {
+  return React.useContext(FloatingLayerContext);
+}
 
 /**
  * A positioned, portalled, animated, dismissable panel. Handles flip / shift / size / arrow,
@@ -415,6 +532,9 @@ export function FloatingPanel({
   arrowClassName,
   dir,
   autoUpdate: autoUpdateProp,
+  hideWhenDetached,
+  modal = false,
+  animate = true,
   escapeDismiss = true,
   outsideDismiss = true,
   focusOutDismiss = false,
@@ -440,6 +560,7 @@ export function FloatingPanel({
     arrow,
     dir,
     autoUpdate: autoUpdateProp,
+    hideWhenDetached,
   });
   const { setReference } = position;
   React.useLayoutEffect(() => {
@@ -455,12 +576,14 @@ export function FloatingPanel({
     onOpenChangeRef.current = onOpenChange;
   });
 
-  useDismissableLayer({
+  const anchorElement = anchor instanceof HTMLElement ? anchor : null;
+  const layerApi = useDismissableLayer({
     open,
     escape: escapeDismiss,
     outsidePress: outsideDismiss,
     focusOut: focusOutDismiss,
-    getElements: () => [panelRef.current, anchor, ...(insideElements ?? [])],
+    modal,
+    getElements: () => [panelRef.current, anchorElement, ...(insideElements ?? [])],
     onDismiss: (reason) => {
       lastReason.current = reason;
       onOpenChangeRef.current?.(false, reason);
@@ -485,15 +608,15 @@ export function FloatingPanel({
       const lostFocus = !active || active === document.body;
       // A press / focus move elsewhere keeps focus where the user put it.
       if (returnFocus && reason !== "outside-press" && reason !== "focus-out") {
-        if ((focusWasInside.current || lostFocus) && anchor?.isConnected) {
-          anchor.focus({ preventScroll: true });
+        if ((focusWasInside.current || lostFocus) && anchorElement?.isConnected) {
+          anchorElement.focus({ preventScroll: true });
         }
       }
       lastReason.current = null;
       focusWasInside.current = false;
     }
     wasOpen.current = open;
-  }, [open, returnFocus, anchor]);
+  }, [open, returnFocus, anchorElement]);
 
   const mounted = open || keepMounted;
   const target =
@@ -505,6 +628,14 @@ export function FloatingPanel({
   );
   const arrowEnabled = position.arrowSize > 0;
   const depth = React.useContext(LayerDepthContext);
+  const { isInLayerAbove: layerAbove } = layerApi;
+  const positioned = position.isPositioned;
+  const layerInfo = React.useMemo<FloatingLayerInfo>(
+    () => ({ isInLayerAbove: layerAbove, isPositioned: positioned }),
+    [layerAbove, positioned],
+  );
+  const hiddenWhileDetached = position.referenceHidden;
+  const enter = reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 };
 
   const content = (
     <AnimatePresence>
@@ -516,12 +647,14 @@ export function FloatingPanel({
           data-align={position.align}
           data-state={open ? "open" : "closed"}
           data-positioned={position.isPositioned ? "" : undefined}
+          data-detached={hiddenWhileDetached ? "" : undefined}
           hidden={!open && keepMounted ? true : undefined}
           ref={wrapperRef}
           style={{
             ...position.floatingStyles,
             // Invisible until the first position is known: no flash at the origin.
-            visibility: position.isPositioned || !open ? undefined : "hidden",
+            visibility:
+              (position.isPositioned || !open) && !hiddenWhileDetached ? undefined : "hidden",
             zIndex: zIndexVar(layer),
             ...(matchTriggerWidth ? { minWidth: "var(--floating-trigger-width)" } : null),
             ...style,
@@ -533,15 +666,17 @@ export function FloatingPanel({
             data-slot="floating-panel-content"
             className="max-h-(--floating-available-height) max-w-full outline-none"
             style={{ transformOrigin: position.transformOrigin }}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            initial={animate ? enter : false}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            exit={animate ? enter : { opacity: 0, transition: { duration: 0 } }}
             transition={{
               duration: duration.fast,
               ease: ease.out,
             }}
           >
-            <LayerDepthContext.Provider value={depth + 1}>{children}</LayerDepthContext.Provider>
+            <FloatingLayerContext.Provider value={layerInfo}>
+              <LayerDepthContext.Provider value={depth + 1}>{children}</LayerDepthContext.Provider>
+            </FloatingLayerContext.Provider>
           </motion.div>
           {arrowEnabled ? (
             <div
