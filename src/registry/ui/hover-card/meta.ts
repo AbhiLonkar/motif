@@ -23,6 +23,7 @@ export const meta = {
         "floating",
         "use-pointer",
         "overlay",
+        "safe-area",
       ],
       cssVars: [
         { name: "--hover-card-width", default: "18rem", description: "Card width" },

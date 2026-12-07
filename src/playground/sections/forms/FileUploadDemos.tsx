@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   AvatarFileUpload,
   CompactFileUpload,
@@ -10,6 +10,7 @@ import {
   type Uploader,
 } from "@/registry/ui/file-upload";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/registry/ui/field";
+import { toast } from "@/registry/ui/toast";
 import type { RegistryVariant } from "@/registry/types";
 import { KeyboardMap } from "@/playground/components/KeyboardMap";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
@@ -169,8 +170,37 @@ export function FileUploadDemo() {
 
 export function UploaderDemo() {
   const meta = variant("default");
-  const uploader = useMockUploader();
+  const mockUploader = useMockUploader();
   const [uploading, setUploading] = useState(false);
+  // Playground only: report failures per file and a summary when the queue drains (toasts are
+  // not a dependency of FileUpload itself).
+  const completed = useRef(0);
+  const uploader = useCallback<Uploader<{ id: string }>>(
+    (file, context) =>
+      mockUploader(file, context).then(
+        (result) => {
+          completed.current += 1;
+          return result;
+        },
+        (error: unknown) => {
+          if (!(error instanceof DOMException && error.name === "AbortError")) {
+            toast.error(`Couldn't upload ${file.name}`, {
+              id: `upload-${file.name}`,
+              description: "Use Retry next to the file to try again.",
+            });
+          }
+          throw error;
+        },
+      ),
+    [mockUploader],
+  );
+  const onUploadingChange = (next: boolean) => {
+    setUploading(next);
+    if (next || completed.current === 0) return;
+    const count = completed.current;
+    completed.current = 0;
+    toast.success(count === 1 ? "1 file uploaded" : `${count} files uploaded`, { id: "upload-batch" });
+  };
   const [result, setResult] = useState("");
   return (
     <PreviewFrame
@@ -193,7 +223,7 @@ export function UploaderDemo() {
             multiple
             concurrency={2}
             uploader={uploader}
-            onUploadingChange={setUploading}
+            onUploadingChange={onUploadingChange}
             hint="Try 5+ files, cancel one, then turn on Fail requests and retry."
           />
         </Field>

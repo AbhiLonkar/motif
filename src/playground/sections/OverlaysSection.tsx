@@ -38,6 +38,30 @@ import {
   SheetDemo,
 } from "./overlays/SheetDemos";
 import { TooltipDemo, TooltipStatesDemo } from "./overlays/TooltipDemos";
+import {
+  AccountMenuDemo,
+  ActionsMenuDemo,
+  AnimatedMenuDemo,
+  DropdownMenuDemo,
+  FilterMenuDemo,
+  KbdDemo,
+  MenuLab,
+} from "./overlays/MenuDemos";
+import {
+  ContextMenuDemo,
+  EditorContextMenuDemo,
+  FileExplorerContextMenuDemo,
+  TableRowContextMenuDemo,
+} from "./overlays/ContextMenuDemos";
+import { AppMenubarDemo, MenubarDemo } from "./overlays/MenubarDemos";
+import {
+  PillToasterDemo,
+  ProgressToasterDemo,
+  ToastInDialogDemo,
+  ToastLabDemo,
+  ToastPositionsDemo,
+  UndoToastDemo,
+} from "./overlays/ToastDemos";
 import { SectionHeader } from "./SectionHeader";
 
 export function OverlaysSection() {
@@ -46,7 +70,7 @@ export function OverlaysSection() {
       <SectionHeader
         id="overlays-title"
         title="Overlays"
-        description="Modal and floating surfaces on shared foundations: one layer stack (Esc closes exactly one layer, from the top), ref-counted scroll lock without layout shift, inert background, focus trap with sensible focus return, and interceptable dismissal."
+        description="Modal and floating surfaces, menus and toasts on shared foundations: one layer stack (Esc closes exactly one layer, from the top), ref-counted scroll lock without layout shift, inert background, focus trap with sensible focus return, and interceptable dismissal."
         count={overlaysMetas.reduce((n, m) => n + m.variants.length, 0)}
       />
       <DialogDemo />
@@ -72,6 +96,25 @@ export function OverlaysSection() {
       <HoverCardDemo />
       <ProfileHoverCardDemo />
       <LinkPreviewHoverCardDemo />
+      <DropdownMenuDemo />
+      <AccountMenuDemo />
+      <ActionsMenuDemo />
+      <FilterMenuDemo />
+      <AnimatedMenuDemo />
+      <ContextMenuDemo />
+      <FileExplorerContextMenuDemo />
+      <TableRowContextMenuDemo />
+      <EditorContextMenuDemo />
+      <MenubarDemo />
+      <AppMenubarDemo />
+      <KbdDemo />
+      <ToastLabDemo />
+      <ToastPositionsDemo />
+      <UndoToastDemo />
+      <ToastInDialogDemo />
+      <PillToasterDemo />
+      <ProgressToasterDemo />
+      <MenuLab />
       <DialogNestingLab />
       <SheetNestingLab />
       <ScrollLockLab />

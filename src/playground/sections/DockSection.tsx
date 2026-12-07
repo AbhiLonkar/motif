@@ -405,9 +405,10 @@ export function DockSection() {
           },
           { keys: ["Home", "End"], action: "First / last item" },
           { keys: ["Enter", "Space"], action: "Activate the item" },
+          { keys: ["↓", "Enter"], action: "On “More”: open the overflow menu (↑ opens on the last item)" },
           {
             keys: ["Escape"],
-            action: "Close the expandable panel / collapse “More” (focus returns)",
+            action: "Close the expandable panel / the “More” menu (focus returns)",
           },
           { keys: ["Space", "←/→", "Escape"], action: "Reorderable: pick up, move, drop / cancel" },
         ]}

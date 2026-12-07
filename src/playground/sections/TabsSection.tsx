@@ -21,6 +21,7 @@ import {
   type TabsActivationMode,
   type TabsOrientation,
 } from "@/registry/ui/tabs";
+import { ConfirmProvider, useConfirm } from "@/registry/ui/alert-dialog";
 import type { RegistryVariant } from "@/registry/types";
 import { KeyboardMap } from "@/playground/components/KeyboardMap";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
@@ -350,6 +351,57 @@ function ClosableDemo() {
   );
 }
 
+/** Same ClosableTabs API: `onClose` returns AlertDialog's confirm() promise. */
+function ConfirmClosableTabs() {
+  const confirm = useConfirm();
+  const [tabs, setTabs] = useState<ClosableTab[]>([
+    { value: "draft", label: "draft.md" },
+    { value: "notes", label: "notes.md" },
+  ]);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  return (
+    <ClosableTabs
+      tabs={tabs}
+      onTabsChange={setTabs}
+      onClose={(value) =>
+        dirty[value]
+          ? confirm({
+              title: `Discard changes to "${value}"?`,
+              description: "Your unsaved edits in this tab will be lost.",
+              confirmLabel: "Discard",
+              cancelLabel: "Keep editing",
+              destructive: true,
+            })
+          : true
+      }
+      renderPanel={(tab) => (
+        <textarea
+          aria-label={`Editor for ${tab.value}`}
+          onChange={() => setDirty((prev) => ({ ...prev, [tab.value]: true }))}
+          className="mt-3 h-28 w-full rounded-md border border-input bg-background p-2 text-sm"
+          placeholder={`Editing ${tab.value}…`}
+        />
+      )}
+    />
+  );
+}
+
+function ClosableConfirmDemo() {
+  const meta = variantMeta("closable");
+  return (
+    <PreviewFrame
+      title={`${meta.title}: AlertDialog confirm`}
+      description="The same ClosableTabs API with no changes: onClose returns AlertDialog's confirm() promise (ConfirmProvider + useConfirm). Type in a tab, then close it: a real alertdialog asks, focus returns to the tab strip afterwards."
+      meta={meta.file}
+      previewClassName="block"
+    >
+      <ConfirmProvider>
+        <ConfirmClosableTabs />
+      </ConfirmProvider>
+    </PreviewFrame>
+  );
+}
+
 function BadgesDemo() {
   const meta = variantMeta("badges");
   const [unread, setUnread] = useState(5);
@@ -560,6 +612,7 @@ export function TabsSection() {
       <SettingsDemo />
       <OverflowDemo />
       <ClosableDemo />
+      <ClosableConfirmDemo />
       <BadgesDemo />
       <AnimatedContentDemo />
       <AsyncDemo />

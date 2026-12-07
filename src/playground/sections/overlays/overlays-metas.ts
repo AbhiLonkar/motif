@@ -1,4 +1,9 @@
 import { alertDialogMeta } from "@/registry/ui/alert-dialog";
+import { contextMenuMeta } from "@/registry/ui/context-menu";
+import { dropdownMenuMeta } from "@/registry/ui/dropdown-menu";
+import { kbdMeta } from "@/registry/ui/kbd";
+import { menubarMeta } from "@/registry/ui/menubar";
+import { toastMeta } from "@/registry/ui/toast";
 import { dialogMeta } from "@/registry/ui/dialog";
 import { hoverCardMeta } from "@/registry/ui/hover-card";
 import { popoverMeta } from "@/registry/ui/popover";
@@ -13,4 +18,9 @@ export const overlaysMetas = [
   popoverMeta,
   tooltipMeta,
   hoverCardMeta,
+  dropdownMenuMeta,
+  contextMenuMeta,
+  menubarMeta,
+  kbdMeta,
+  toastMeta,
 ];

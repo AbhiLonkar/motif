@@ -26,6 +26,7 @@ export const meta = {
         "use-media-query",
         "use-roving-focus",
         "tooltip-core",
+        "menu",
       ],
       cssVars: [
         { name: "--dock-item-size", default: "2.75rem", description: "Item size (≥ 44px)" },

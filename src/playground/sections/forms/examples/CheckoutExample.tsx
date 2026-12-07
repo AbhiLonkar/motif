@@ -25,6 +25,7 @@ import {
   type AsyncValidator,
 } from "@/registry/ui/form";
 import { Button } from "@/registry/ui/button";
+import { toast } from "@/registry/ui/toast";
 import {
   COUNTRIES,
   SHIPPING_METHODS,
@@ -126,19 +127,42 @@ export function CheckoutExample() {
 
   const form = useForm<CheckoutValues>({
     defaultValues: CHECKOUT_DEFAULTS,
-    onSubmit: async (values) => {
-      try {
-        await network.request(() => true);
-      } catch {
-        return { formError: "We couldn't reach the payment server. Try again." };
-      }
-      if (digitsOf(values.card) === DECLINED_CARD) {
-        return {
-          fieldErrors: { card: "Your card was declined. Try another card." },
-          formError: "Payment failed. Check the highlighted fields.",
-        };
-      }
-      setDone(values);
+    onSubmit: (values) => {
+      const attempt = (async () => {
+        try {
+          await network.request(() => true);
+        } catch {
+          return { formError: "We couldn't reach the payment server. Try again." };
+        }
+        if (digitsOf(values.card) === DECLINED_CARD) {
+          return {
+            fieldErrors: { card: "Your card was declined. Try another card." },
+            formError: "Payment failed. Check the highlighted fields.",
+          };
+        }
+        setDone(values);
+        return undefined;
+      })();
+      // The form still maps errors onto fields; the toast reports the outcome (playground only).
+      toast.promise(
+        attempt.then((result) => {
+          if (result) throw new Error(result.formError);
+          return values;
+        }),
+        {
+          id: "checkout",
+          loading: "Placing your order…",
+          success: (placed) => ({
+            title: "Order placed",
+            description: `A receipt is on its way to ${placed.email}.`,
+          }),
+          error: (error) => ({
+            title: "Payment failed",
+            description: error instanceof Error ? error.message : "Try again.",
+          }),
+        },
+      );
+      return attempt;
     },
   });
 

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion, useMotionValue, useReducedMotionConfig, type MotionValue } from "motion/react";
-import { ChevronDown, Ellipsis } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { duration } from "@/lib/motion";
 import { composeEventHandlers, dataAttr, type SlotClassNames } from "@/lib/compose";
@@ -9,6 +9,7 @@ import { useAnimationFrame } from "@/lib/use-animation-frame";
 import { usePointer } from "@/lib/use-pointer";
 import { useCanHover } from "@/lib/use-media-query";
 import { TooltipPanel, TooltipProvider, useTooltip } from "@/lib/tooltip";
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger, useMenuRoot } from "@/lib/menu";
 import {
   RovingFocusProvider,
   useRovingFocus,
@@ -27,7 +28,7 @@ export type DockMode = "toolbar" | "nav";
 export type DockOrientation = "horizontal" | "vertical";
 /** `"inline"` sits in the flow; the others are fixed to a viewport edge (safe-area aware). */
 export type DockPosition = "inline" | "bottom" | "start" | "end";
-/** What happens when the items don't fit: scroll with fading edges, or a "More" disclosure. */
+/** What happens when the items don't fit: scroll with fading edges, or a "More" menu. */
 export type DockOverflow = "scroll" | "more";
 /** Visual label: tooltip on hover / focus, shown next to icons when the dock is hovered, under the icon, or none. */
 export type DockLabelMode = "tooltip" | "expand" | "below" | "none";
@@ -80,12 +81,33 @@ interface DockEntry {
   lift: MotionValue<number>;
 }
 
+/** What a hidden item needs to appear in the "More" menu (published by DockItem from an effect). */
+export interface DockItemInfo {
+  label: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  disabled: boolean;
+  active: boolean;
+  /** The item's own click handler (forwarded from the menu's link item in nav mode). */
+  onClick: (event: React.MouseEvent<HTMLElement>) => void;
+  /** The item's (hidden) control: toolbar-mode menu items click it, so its handler runs. */
+  getControl: () => HTMLElement | null;
+}
+
 const EMPTY: readonly string[] = [];
 
 function createDockStore() {
   let entries: DockEntry[] = [];
   let ids: readonly string[] = EMPTY;
   const listeners = new Set<() => void>();
+  const infos = new Map<string, DockItemInfo>();
+  let infoVersion = 0;
+  const infoListeners = new Set<() => void>();
+  const emitInfo = () => {
+    infoVersion += 1;
+    for (const listener of infoListeners) listener();
+  };
   const update = () => {
     entries = [...entries].sort((a, b) =>
       a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
@@ -104,6 +126,21 @@ function createDockStore() {
     },
     getIds: () => ids,
     getEntries: () => entries,
+    subscribeInfo(listener: () => void) {
+      infoListeners.add(listener);
+      return () => {
+        infoListeners.delete(listener);
+      };
+    },
+    getInfoVersion: () => infoVersion,
+    getInfo: (id: string) => infos.get(id),
+    setInfo(id: string, info: DockItemInfo) {
+      infos.set(id, info);
+      emitInfo();
+    },
+    deleteInfo(id: string) {
+      if (infos.delete(id)) emitInfo();
+    },
     register(entry: DockEntry) {
       entries = [...entries.filter((e) => e.id !== entry.id), entry];
       update();
@@ -129,7 +166,7 @@ interface DockContextValue {
   position: DockPosition;
   labels: DockLabelMode;
   store: DockStore;
-  /** Item hidden behind "More" (collapsed overflow). */
+  /** Item hidden behind the "More" menu. */
   isOverflowHidden: (index: number) => boolean;
   /** Id of the keyboard-focused item (magnified like the pointer would). */
   focusedId: string | null;
@@ -217,7 +254,8 @@ const POSITION_CLASSES: Record<DockPosition, string> = {
  *   Off on touch / coarse pointers (items keep ≥ 44px targets and get press feedback);
  *   instant (no follow) with reduced motion.
  * - Overflow: `"scroll"` (default) scrolls with fading edges (magnification pauses);
- *   `"more"` collapses extra items behind a "More" disclosure.
+ *   `"more"` moves extra items into a "More" menu (shared menu engine: arrow keys, typeahead,
+ *   Esc returns focus to More; link items in nav mode).
  *
  * CSS variables: `--dock-item-size` (2.75rem), `--dock-icon-size` (1.375rem), `--dock-gap`
  * (0.375rem), `--dock-padding` (0.375rem), `--dock-radius` (1.25rem), `--dock-indicator`
@@ -256,9 +294,7 @@ export function Dock({
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const listRef = React.useRef<HTMLElement | null>(null);
   const [overflowState, setOverflowState] = React.useState({ overflowing: false, visible: 0 });
-  const [expanded, setExpanded] = React.useState(false);
   const [focusedId, setFocusedId] = React.useState<string | null>(null);
-  const moreRef = React.useRef<HTMLButtonElement>(null);
 
   const scrollOverflow = overflow === "scroll" && overflowState.overflowing;
   const moreOverflow = overflow === "more" && overflowState.overflowing;
@@ -433,8 +469,7 @@ export function Dock({
     };
   }, [position, vertical, store]);
 
-  const isOverflowHidden = (index: number) =>
-    moreOverflow && !expanded && index >= overflowState.visible;
+  const isOverflowHidden = (index: number) => moreOverflow && index >= overflowState.visible;
   const hiddenCount = moreOverflow ? Math.max(0, store.getIds().length - overflowState.visible) : 0;
 
   const ctx: DockContextValue = {
@@ -460,12 +495,10 @@ export function Dock({
   const more =
     moreOverflow && hiddenCount > 0 ? (
       <DockMoreButton
-        ref={moreRef}
-        listId={listId}
-        expanded={expanded}
         label={moreLabel}
         hiddenCount={hiddenCount}
-        onToggle={() => setExpanded((e) => !e)}
+        visible={overflowState.visible}
+        dir={dir}
         className={classNames?.more}
       />
     ) : null;
@@ -487,7 +520,6 @@ export function Dock({
       data-orientation={orientation}
       data-position={position}
       data-overflowing={dataAttr(overflowState.overflowing)}
-      data-expanded={dataAttr(moreOverflow && expanded)}
       dir={dir}
       className={cn(
         "[--dock-gap:0.375rem] [--dock-icon-size:1.375rem] [--dock-indicator:var(--color-primary)] [--dock-item-size:2.75rem] [--dock-padding:0.375rem] [--dock-radius:1.25rem]",
@@ -496,12 +528,6 @@ export function Dock({
         className,
       )}
       onKeyDown={composeEventHandlers(onKeyDown, (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === "Escape" && moreOverflow && expanded) {
-          event.preventDefault();
-          setExpanded(false);
-          moreRef.current?.focus();
-          return;
-        }
         if (toolbar) roving.onKeyDown(event);
       })}
       onBlur={composeEventHandlers(onBlur, (event: React.FocusEvent<HTMLDivElement>) => {
@@ -529,7 +555,6 @@ export function Dock({
             (vertical
               ? "max-h-full [scrollbar-width:none] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
               : "max-w-full [scrollbar-width:none] overflow-x-auto overscroll-contain [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"),
-          moreOverflow && expanded && (vertical ? "flex-wrap" : "flex-wrap justify-center"),
           classNames?.list,
         )}
       >
@@ -544,51 +569,111 @@ export function Dock({
 }
 
 /* -------------------------------------------------------------------------------------------------
- * More (overflow disclosure)
- * TODO(Day 10): replace the in-place disclosure with the Dropdown menu (built on @/lib/floating).
+ * More (overflow menu on the shared menu engine)
  * -----------------------------------------------------------------------------------------------*/
 
+/**
+ * The "More" button: a menu button (`aria-haspopup="menu"`) that is also one of the toolbar's
+ * roving items. Hidden items become menu items in DOM order: link items in nav mode (the item's
+ * own onClick still runs), buttons that click the hidden control in toolbar mode (so the
+ * item's handler and disabled check run exactly as on the dock).
+ */
 function DockMoreButton({
-  ref,
-  listId,
-  expanded,
   label,
   hiddenCount,
-  onToggle,
+  visible,
+  dir,
   className,
 }: {
-  ref: React.Ref<HTMLButtonElement>;
-  listId: string;
-  expanded: boolean;
   label: string;
   hiddenCount: number;
-  onToggle: () => void;
+  visible: number;
+  dir?: "ltr" | "rtl";
   className?: string;
 }) {
   const ctx = useDockContext("DockMore");
   const roving = useRovingFocusItem({ value: "__dock-more" });
-  const merged = useMergedRefs<HTMLButtonElement>(ref, roving.ref);
   const Wrapper = (ctx.mode === "nav" ? "li" : "div") as "div";
+  const vertical = ctx.orientation === "vertical";
   return (
     <Wrapper data-slot="dock-more" className="relative flex size-(--dock-item-size) shrink-0">
-      <button
-        ref={merged}
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={listId}
-        aria-label={expanded ? `Show fewer` : `${label} (${hiddenCount})`}
-        tabIndex={roving.tabIndex}
-        onFocus={roving.onFocus}
-        onClick={onToggle}
-        className={cn(dockControlClassName, className)}
-      >
-        {expanded ? (
-          <ChevronDown aria-hidden className="size-(--dock-icon-size)" />
-        ) : (
+      <MenuRoot dir={dir}>
+        <MenuTrigger
+          ref={roving.ref}
+          aria-label={`${label} (${hiddenCount})`}
+          tabIndex={roving.tabIndex}
+          onFocus={roving.onFocus}
+          className={cn(dockControlClassName, className)}
+        >
           <Ellipsis aria-hidden className="size-(--dock-icon-size)" />
-        )}
-      </button>
+        </MenuTrigger>
+        <MenuContent
+          data-slot="dock-more-menu"
+          side={!vertical ? "top" : ctx.position === "end" ? "start" : "end"}
+          align={!vertical ? "end" : "center"}
+          sideOffset={8}
+        >
+          <DockMoreItems visible={visible} />
+        </MenuContent>
+      </MenuRoot>
     </Wrapper>
+  );
+}
+
+/** Rendered only while the menu is open: reads the hidden items' info from the store. */
+function DockMoreItems({ visible }: { visible: number }) {
+  const ctx = useDockContext("DockMore");
+  const root = useMenuRoot("DockMore");
+  const store = ctx.store;
+  const ids = React.useSyncExternalStore(store.subscribe, store.getIds, store.getIds);
+  // Re-render when any item's label / href / state changes.
+  React.useSyncExternalStore(store.subscribeInfo, store.getInfoVersion, store.getInfoVersion);
+  const nav = ctx.mode === "nav";
+  return (
+    <>
+      {ids.slice(visible).map((id) => {
+        const info = store.getInfo(id);
+        if (!info) return null;
+        const current = info.active ? (nav ? "page" : "true") : undefined;
+        if (nav && info.href !== undefined) {
+          return (
+            <MenuItem
+              key={id}
+              data-slot="dock-more-item"
+              href={info.href}
+              target={info.target}
+              rel={info.rel}
+              disabled={info.disabled}
+              aria-current={current}
+              textValue={info.label}
+              className="data-[active]:font-semibold"
+              data-active={dataAttr(info.active)}
+              onClick={(event) => {
+                info.onClick(event);
+                // A router handler prevented the navigation: still close the menu.
+                if (event.defaultPrevented && !info.disabled) root.closeAll("select", "return");
+              }}
+            >
+              {info.label}
+            </MenuItem>
+          );
+        }
+        return (
+          <MenuItem
+            key={id}
+            data-slot="dock-more-item"
+            disabled={info.disabled}
+            aria-current={current}
+            textValue={info.label}
+            className="data-[active]:font-semibold"
+            data-active={dataAttr(info.active)}
+            onSelect={() => info.getControl()?.click()}
+          >
+            {info.label}
+          </MenuItem>
+        );
+      })}
+    </>
   );
 }
 
@@ -675,7 +760,29 @@ export function DockItem({
   );
   const hidden = index >= 0 && ctx.isOverflowHidden(index);
   const roving = useRovingFocusItem({ value: value ?? id, disabled: disabled || hidden });
-  const controlRef = useMergedRefs<HTMLElement>(roving.ref, ref);
+  const controlNode = React.useRef<HTMLElement | null>(null);
+  const controlRef = useMergedRefs<HTMLElement>(roving.ref, ref, controlNode);
+  // Publish what the "More" menu needs (after commit: no ref reads during render). The click
+  // handler goes through a ref so a new inline onClick doesn't republish every render.
+  const onClickRef = React.useRef(onClick);
+  React.useEffect(() => {
+    onClickRef.current = onClick;
+  });
+  React.useEffect(() => {
+    store.setInfo(id, {
+      label,
+      href,
+      target,
+      rel,
+      disabled,
+      active,
+      onClick: (event) => {
+        if (!disabled) onClickRef.current?.(event);
+      },
+      getControl: () => controlNode.current,
+    });
+    return () => store.deleteInfo(id);
+  }, [store, id, label, href, target, rel, disabled, active]);
   const vertical = ctx.orientation === "vertical";
   const nav = ctx.mode === "nav";
   const mode = labelMode ?? ctx.labels;

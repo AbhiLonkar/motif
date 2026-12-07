@@ -213,6 +213,48 @@ export const meta = {
       dependencies: ["react"],
       registryDependencies: ["floating", "use-controllable-state"],
     },
+    {
+      name: "safe-area",
+      title: "Safe area geometry",
+      description:
+        "Safe-triangle geometry for hover-driven surfaces (hover cards, submenus): point in box / polygon, the triangle from the pointer's exit point to the facing edge.",
+      file: "safe-area.ts",
+      dependencies: [],
+      registryDependencies: [],
+    },
+    {
+      name: "use-hotkeys",
+      title: "useHotkeys",
+      description:
+        "Keyboard shortcuts with a platform-aware Mod (⌘ / Ctrl): global (one shared listener) or element scope, ignores typing in inputs unless allowed, skips IME composition, key or layout-independent code matching, dev warning on duplicate global combos. Plus parseHotkey / matchHotkey / formatHotkey (shared by Kbd and menu shortcuts).",
+      file: "use-hotkeys.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "menu",
+      title: "Menu engine",
+      description:
+        "One APG Menu implementation shared by Dropdown Menu, Context Menu, Menubar and the Dock overflow: real-focus roving, ↑↓ / Home / End, typeahead (repeated letter cycles), Enter / Space, Esc per level, Tab closes the tree, submenus (→ / ← flipped in RTL, hover delay, safe triangle, flip at edges), disabled-but-focusable items, checkbox / radio items, link / render items, shortcuts (aria-keyshortcuts + useMenuShortcuts), filter box, async items and async onSelect, press-drag-release, and a modal bottom-sheet presentation.",
+      file: "menu.tsx",
+      dependencies: ["react", "motion", "lucide-react"],
+      registryDependencies: [
+        "utils",
+        "motion-tokens",
+        "compose",
+        "use-controllable-state",
+        "use-merged-refs",
+        "floating",
+        "overlay",
+        "safe-area",
+        "use-hotkeys",
+      ],
+      cssVars: [
+        { name: "--menu-min-width", default: "8rem", description: "Minimum panel width" },
+        { name: "--menu-padding", default: "0.25rem", description: "Panel padding" },
+        { name: "--menu-item-height", default: "2rem", description: "Minimum item height" },
+      ],
+    },
   ],
 } satisfies RegistryItemMeta;
 

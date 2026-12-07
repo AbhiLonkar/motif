@@ -87,6 +87,16 @@ export function zIndexVar(layer: FloatingLayer) {
   return `var(--z-${layer}, ${Z_FALLBACK[layer]})`;
 }
 
+/**
+ * z-index for a panel opened inside another layer (`depth` > 0): never below a modal surface
+ * it was opened from (a Select or menu inside a Dialog / Sheet), and above its parent panel.
+ * At depth 0 it is just the token.
+ */
+export function nestedZIndex(layer: FloatingLayer, depth: number) {
+  if (depth <= 0) return zIndexVar(layer);
+  return `calc(max(${zIndexVar(layer)}, ${zIndexVar("modal")}) + ${Math.min(depth, 50)})`;
+}
+
 /* -------------------------------------------------------------------------------------------------
  * Layer stack: one set of document listeners; only the top-most layer closes on Escape
  * -----------------------------------------------------------------------------------------------*/
@@ -655,7 +665,8 @@ export function FloatingPanel({
             // Invisible until the first position is known: no flash at the origin.
             visibility:
               (position.isPositioned || !open) && !hiddenWhileDetached ? undefined : "hidden",
-            zIndex: zIndexVar(layer),
+            // Nested inside a dialog / sheet / panel: stack above it (see nestedZIndex).
+            zIndex: nestedZIndex(layer, depth),
             ...(matchTriggerWidth ? { minWidth: "var(--floating-trigger-width)" } : null),
             ...style,
           }}

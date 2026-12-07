@@ -6,6 +6,7 @@ import { AvatarFileUpload } from "@/registry/ui/file-upload";
 import { Field, FieldDescription, FieldLabel } from "@/registry/ui/field";
 import { Input } from "@/registry/ui/input";
 import { Button } from "@/registry/ui/button";
+import { toast } from "@/registry/ui/toast";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
 import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { BASE_LATENCY_MS, SLOW_NETWORK_MS } from "@/playground/lib/mock";
@@ -41,6 +42,26 @@ type SectionId = "preferences" | "notifications" | "profile";
  */
 export function SettingsExample() {
   const save = useMockSave();
+  /**
+   * Autosave switches report through toasts (one id, so rapid toggles update one toast). The
+   * rejection is re-thrown so the Switch still rolls back.
+   */
+  const autosave = (label: string) => (checked: boolean) =>
+    save().then(
+      () => {
+        toast.success(`${label} ${checked ? "on" : "off"}`, {
+          id: "settings-autosave",
+          description: "Saved automatically.",
+        });
+      },
+      (error: unknown) => {
+        toast.error(`Couldn't save "${label}"`, {
+          id: "settings-autosave",
+          description: "The change was undone. Check your connection and try again.",
+        });
+        throw error;
+      },
+    );
   const [section, setSection] = useState<SectionId>("preferences");
 
   // Saved (server) values and drafts for the non-autosave sections.
@@ -91,8 +112,14 @@ export function SettingsExample() {
       setSavedName(name);
       setAvatarFiles([]);
       setStatus("saved");
+      toast.success("Settings saved", { id: "settings-save" });
     } catch {
       if (mounted.current) setStatus("error");
+      toast.error("Couldn't save your settings", {
+        id: "settings-save",
+        description: "Nothing was changed on the server.",
+        action: { label: "Retry", onClick: () => void onSave() },
+      });
     }
   };
 
@@ -143,18 +170,18 @@ export function SettingsExample() {
             <Switch
               label="Two-factor authentication"
               description="Require a code when signing in."
-              onCheckedChange={save}
+              onCheckedChange={autosave("Two-factor authentication")}
             />
             <Switch
               label="Public profile"
               description="Let anyone view your profile."
               defaultChecked
-              onCheckedChange={save}
+              onCheckedChange={autosave("Public profile")}
             />
             <Switch
               label="Product updates"
               description="Occasional news about new features."
-              onCheckedChange={save}
+              onCheckedChange={autosave("Product updates")}
             />
           </TabsContent>
 

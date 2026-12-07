@@ -5,6 +5,14 @@ import { families } from "./families";
 import { PlaygroundSettingsProvider, usePlaygroundSettings } from "./lib/settings";
 import { Diagnostics } from "./components/Diagnostics";
 import { StressTest } from "./sections/StressTest";
+import { usePortalScope } from "./sections/overlays/portal-scope";
+import { Toaster } from "@/registry/ui/toast";
+
+/** The one global Toaster (F8), re-applying Theme override / RTL since it is portalled. */
+function PlaygroundToaster() {
+  const scope = usePortalScope();
+  return <Toaster className={scope.className} dir={scope.dir} />;
+}
 
 export function App() {
   return (
@@ -67,6 +75,7 @@ function Playground() {
           </p>
         )}
         <Diagnostics />
+        <PlaygroundToaster />
       </Shell>
     </MotionConfig>
   );

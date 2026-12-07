@@ -5,68 +5,21 @@ import { useControllableState } from "@/lib/use-controllable-state";
 import { FloatingPanel, type FloatingAlign, type FloatingSide } from "@/lib/floating";
 import { subscribePointer } from "@/lib/use-pointer";
 import { getTabbables } from "@/lib/overlay";
+import { isPointInBox, isPointInSafeArea, toBox, type Point } from "@/lib/safe-area";
 
 /* -------------------------------------------------------------------------------------------------
- * Safe polygon geometry (pure, exported for tests)
+ * Safe polygon geometry: moved to the shared `safe-area` lib item (also used by menus).
+ * Re-exported so the HoverCard API is unchanged.
  * -----------------------------------------------------------------------------------------------*/
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
-export interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-export function isPointInBox(point: Point, box: Box) {
-  return point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom;
-}
-
-/** Ray-casting point-in-polygon (polygon given as ordered vertices). */
-export function isPointInPolygon(point: Point, polygon: readonly Point[]) {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const a = polygon[i];
-    const b = polygon[j];
-    if (!a || !b) continue;
-    const crosses =
-      a.y > point.y !== b.y > point.y &&
-      point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
-    if (crosses) inside = !inside;
-  }
-  return inside;
-}
-
-/**
- * The "safe" triangle from the point where the pointer left the trigger to the edge of the
- * card that faces it. Moving inside it (diagonally towards the card) keeps the card open.
- * Returns an empty polygon when the exit point overlaps the card.
- */
-export function getSafePolygon(exit: Point, card: Box): Point[] {
-  if (exit.y <= card.top) {
-    // Card below the exit point: aim at its top edge.
-    return [exit, { x: card.left, y: card.top }, { x: card.right, y: card.top }];
-  }
-  if (exit.y >= card.bottom) {
-    return [exit, { x: card.right, y: card.bottom }, { x: card.left, y: card.bottom }];
-  }
-  if (exit.x <= card.left) {
-    return [exit, { x: card.left, y: card.bottom }, { x: card.left, y: card.top }];
-  }
-  if (exit.x >= card.right) {
-    return [exit, { x: card.right, y: card.top }, { x: card.right, y: card.bottom }];
-  }
-  return [];
-}
-
-/** True when `point` is on the card or inside the safe triangle towards it. */
-export function isPointInSafeArea(point: Point, exit: Point, card: Box) {
-  return isPointInBox(point, card) || isPointInPolygon(point, getSafePolygon(exit, card));
-}
+export {
+  getSafePolygon,
+  isPointInBox,
+  isPointInPolygon,
+  isPointInSafeArea,
+  type Box,
+  type Point,
+} from "@/lib/safe-area";
 
 /* -------------------------------------------------------------------------------------------------
  * Data cache + async loading
@@ -211,13 +164,6 @@ export function useHoverCard() {
   const ctx = useHoverCardContext("useHoverCard");
   return { open: ctx.open, setOpen: ctx.setOpen, contentId: ctx.contentId };
 }
-
-const toBox = (rect: DOMRect): Box => ({
-  left: rect.left,
-  top: rect.top,
-  right: rect.right,
-  bottom: rect.bottom,
-});
 
 /* -------------------------------------------------------------------------------------------------
  * HoverCard
