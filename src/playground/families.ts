@@ -17,6 +17,8 @@ import { tabsMeta } from "@/registry/ui/tabs";
 import { carouselMeta } from "@/registry/ui/carousel";
 import { dockMeta } from "@/registry/ui/dock";
 import { formMeta } from "@/registry/ui/form";
+import { comboboxMeta } from "@/registry/ui/combobox";
+import { commandMeta } from "@/registry/ui/command";
 import { AccordionsSection } from "./sections/AccordionsSection";
 import { AvatarsSection } from "./sections/AvatarsSection";
 import { PaginationSection } from "./sections/PaginationSection";
@@ -40,6 +42,8 @@ import { LoadersSection } from "./sections/LoadersSection";
 import { SeparatorsSection } from "./sections/SeparatorsSection";
 import { SkeletonsSection } from "./sections/SkeletonsSection";
 import { TextsSection } from "./sections/TextsSection";
+import { ComboboxSection } from "./sections/ComboboxSection";
+import { CommandSection } from "./sections/CommandSection";
 
 export interface Family {
   /** Anchor id, used by the left nav. Must match the section's id. */
@@ -83,4 +87,6 @@ export const families: Family[] = [
     meta: { ...dialogMeta, title: "Overlays", variants: overlaysMetas.flatMap((m) => m.variants) },
     Section: OverlaysSection,
   },
+  { id: "combobox", meta: comboboxMeta, Section: ComboboxSection },
+  { id: "command", meta: commandMeta, Section: CommandSection },
 ];

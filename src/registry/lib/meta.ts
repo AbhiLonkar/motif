@@ -232,6 +232,42 @@ export const meta = {
       registryDependencies: [],
     },
     {
+      name: "filter",
+      title: "Text filtering",
+      description:
+        "Case- and diacritic-insensitive matching for filtered lists: multi-word contains, a dependency-free fuzzy scorer (prefix > word start > contiguous > scattered), keyword aliases, match ranges for highlighting, locale-aware equality and rankItems().",
+      file: "filter.ts",
+      dependencies: [],
+      registryDependencies: [],
+    },
+    {
+      name: "highlight",
+      title: "Highlight",
+      description:
+        "Marks the matched ranges of a string with <mark> without adding screen-reader noise or breaking copy / paste.",
+      file: "highlight.tsx",
+      dependencies: ["react"],
+      registryDependencies: ["utils", "filter"],
+    },
+    {
+      name: "use-list-navigation",
+      title: "useListNavigation",
+      description:
+        "Virtual highlight for aria-activedescendant lists (Combobox, Command): arrows / Home / End / PageUp / PageDown, loop, disabled skipped, the highlight survives list changes, hover only on real pointer movement, plus a debounced result-count announcement.",
+      file: "use-list-navigation.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "use-async-options",
+      title: "useAsyncOptions",
+      description:
+        "Load list options as the user types: debounce, minimum length, AbortController per request, stale responses dropped, LRU + TTL cache, pagination (hasMore / loadMore) and idle / loading / empty / error states with retry.",
+      file: "use-async-options.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
       name: "menu",
       title: "Menu engine",
       description:

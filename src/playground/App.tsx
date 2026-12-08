@@ -7,6 +7,7 @@ import { Diagnostics } from "./components/Diagnostics";
 import { StressTest } from "./sections/StressTest";
 import { usePortalScope } from "./sections/overlays/portal-scope";
 import { Toaster } from "@/registry/ui/toast";
+import { PlaygroundPalette } from "./components/PlaygroundPalette";
 
 /** The one global Toaster (F8), re-applying Theme override / RTL since it is portalled. */
 function PlaygroundToaster() {
@@ -27,10 +28,9 @@ const only = new URLSearchParams(window.location.search).get("only");
 const visibleFamilies = only ? families.filter((f) => f.id === only) : families;
 
 function Playground() {
-  // Forces the reduced-motion path in every component via MotionConfig.
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [activeId, setActiveId] = useState(visibleFamilies[0]?.id ?? "");
-  const { stressTest, mountSections } = usePlaygroundSettings();
+  // Lives in settings so the ⌘K palette can toggle it too.
+  const { stressTest, mountSections, reducedMotion, set } = usePlaygroundSettings();
 
   // Highlight the nav item for the section nearest the top of the viewport.
   useEffect(() => {
@@ -60,7 +60,7 @@ function Playground() {
         }))}
         activeId={activeId}
         reducedMotion={reducedMotion}
-        onReducedMotionChange={setReducedMotion}
+        onReducedMotionChange={(next) => set("reducedMotion", next)}
       >
         {mountSections ? (
           <div className="space-y-16">
@@ -76,6 +76,8 @@ function Playground() {
         )}
         <Diagnostics />
         <PlaygroundToaster />
+        {/* Outside the mountSections check: ⌘K must work even with the sections unmounted. */}
+        <PlaygroundPalette />
       </Shell>
     </MotionConfig>
   );

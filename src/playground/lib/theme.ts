@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -27,9 +27,28 @@ function apply(pref: ThemePreference) {
   root.style.colorScheme = dark ? "dark" : "light";
 }
 
+/**
+ * One shared preference for every `useTheme()` caller.
+ *
+ * The header toggle and the ⌘K palette both change the theme, and two independent `useState`
+ * copies would drift (the toggle would keep showing the old value). Playground-only, so a small
+ * module-level subscriber set is fine.
+ */
+const listeners = new Set<(value: ThemePreference) => void>();
+function broadcast(value: ThemePreference) {
+  for (const listener of listeners) listener(value);
+}
+
 /** Theme preference persisted in localStorage. index.html applies it before first paint. */
 export function useTheme() {
   const [preference, setPreference] = useState<ThemePreference>(readPreference);
+
+  useEffect(() => {
+    listeners.add(setPreference);
+    return () => {
+      listeners.delete(setPreference);
+    };
+  }, []);
 
   useEffect(() => {
     apply(preference);
@@ -45,5 +64,6 @@ export function useTheme() {
     return () => mq.removeEventListener("change", onChange);
   }, [preference]);
 
-  return [preference, setPreference] as const;
+  const setShared = useCallback((value: ThemePreference) => broadcast(value), []);
+  return [preference, setShared] as const;
 }

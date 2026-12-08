@@ -15,6 +15,8 @@ export interface PlaygroundSettings {
   diagnostics: boolean;
   /** Mount the family sections (unmount to check for leaked listeners / observers / rAF). */
   mountSections: boolean;
+  /** Force the reduced-motion path in every component via `<MotionConfig reducedMotion>`. */
+  reducedMotion: boolean;
 }
 
 interface SettingsContextValue extends PlaygroundSettings {
@@ -32,6 +34,7 @@ const URL_PARAMS: Record<keyof PlaygroundSettings, string> = {
   stressTest: "stress",
   diagnostics: "diag",
   mountSections: "mount",
+  reducedMotion: "reducedMotion",
 };
 
 function initialSettings(): PlaygroundSettings {
@@ -44,6 +47,7 @@ function initialSettings(): PlaygroundSettings {
     rtl: flag("rtl"),
     stressTest: flag("stressTest"),
     diagnostics: flag("diagnostics"),
+    reducedMotion: flag("reducedMotion"),
     // Mounted unless explicitly ?mount=0.
     mountSections: params.get(URL_PARAMS.mountSections) !== "0",
   };
