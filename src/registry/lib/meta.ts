@@ -268,6 +268,24 @@ export const meta = {
       registryDependencies: [],
     },
     {
+      name: "date",
+      title: "PlainDate",
+      description:
+        "Time-zone-free calendar dates: a { year, month, day } record (Temporal.PlainDate-compatible) with strict ISO parse/format, comparison, month-end-clamping arithmetic, period boundaries, ISO week numbers and getMonthGrid(). No Date objects in the maths and no date library.",
+      file: "date.ts",
+      dependencies: [],
+      registryDependencies: [],
+    },
+    {
+      name: "date-locale",
+      title: "Date locale info",
+      description:
+        "Locale data for calendars via Intl: week start and weekend days (getWeekInfo with a region fallback), month and weekday names, full spoken date labels, locale numerals (Arabic-Indic, Devanagari) and RTL detection. Formatters are memoized. Gregorian calendar only.",
+      file: "date-locale.ts",
+      dependencies: [],
+      registryDependencies: ["date"],
+    },
+    {
       name: "menu",
       title: "Menu engine",
       description:

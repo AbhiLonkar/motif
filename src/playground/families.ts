@@ -19,6 +19,7 @@ import { dockMeta } from "@/registry/ui/dock";
 import { formMeta } from "@/registry/ui/form";
 import { comboboxMeta } from "@/registry/ui/combobox";
 import { commandMeta } from "@/registry/ui/command";
+import { calendarMeta } from "@/registry/ui/calendar";
 import { AccordionsSection } from "./sections/AccordionsSection";
 import { AvatarsSection } from "./sections/AvatarsSection";
 import { PaginationSection } from "./sections/PaginationSection";
@@ -44,6 +45,7 @@ import { SkeletonsSection } from "./sections/SkeletonsSection";
 import { TextsSection } from "./sections/TextsSection";
 import { ComboboxSection } from "./sections/ComboboxSection";
 import { CommandSection } from "./sections/CommandSection";
+import { DateSection } from "./sections/DateSection";
 
 export interface Family {
   /** Anchor id, used by the left nav. Must match the section's id. */
@@ -89,4 +91,5 @@ export const families: Family[] = [
   },
   { id: "combobox", meta: comboboxMeta, Section: ComboboxSection },
   { id: "command", meta: commandMeta, Section: CommandSection },
+  { id: "date", meta: { ...calendarMeta, title: "Date & Time" }, Section: DateSection },
 ];
