@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { composeEventHandlers, dataAttr, type SlotClassNames } from "@/lib/compose";
 import { useControllableState } from "@/lib/use-controllable-state";
+import { useLocale } from "@/lib/locale";
 import {
   addDays,
   addMonths,
@@ -132,6 +133,13 @@ interface CalendarBaseProps {
   form?: string;
   /** Per-day extra accessible text (prices, event counts). */
   dayDescription?: CalendarDayDescription;
+  /**
+   * Which header view the calendar opens in. Default "days".
+   *
+   * "years" is for pickers whose target is far from today (a date of birth), where paging the
+   * day grid is not a realistic way to get there.
+   */
+  defaultView?: "days" | "months" | "years";
   /** Replaces a day button's contents. The state argument carries every flag above. */
   renderDay?: (state: CalendarDayState) => React.ReactNode;
   /** Per-day payload keyed by ISO date, usually from an async source. */
@@ -297,9 +305,9 @@ function normalizeRange(range: CalendarRange | null | undefined): CalendarRange 
  */
 export function Calendar(props: CalendarProps) {
   const {
-    locale,
+    locale: localeProp,
     weekStartsOn: weekStartsOnProp,
-    timeZone,
+    timeZone: timeZoneProp,
     month: monthProp,
     defaultMonth,
     onMonthChange,
@@ -321,6 +329,7 @@ export function Calendar(props: CalendarProps) {
     name,
     form,
     dayDescription,
+    defaultView = "days",
     renderDay,
     dayData,
     loading = false,
@@ -335,7 +344,13 @@ export function Calendar(props: CalendarProps) {
   const baseId = id ?? reactId;
   const numberOfMonths = safeInt(numberOfMonthsProp, 1, 1, 12);
 
-  const weekStartsOn = weekStartsOnProp ?? getWeekStartsOn(locale);
+  // Locale defaults come from a surrounding <LocaleProvider>; an explicit prop always wins, so
+  // this retro-fit cannot change the behaviour of any existing caller (none of which had a
+  // provider). The week start still falls back to the locale's own when neither supplies one.
+  const localeConfig = useLocale();
+  const locale = localeProp ?? localeConfig.locale;
+  const timeZone = timeZoneProp ?? localeConfig.timeZone;
+  const weekStartsOn = weekStartsOnProp ?? localeConfig.weekStartsOn ?? getWeekStartsOn(locale);
   // Recomputed only when the zone changes: a calendar left open past midnight is an edge case
   // not worth a timer, and the value is read during render anyway.
   const today = React.useMemo(() => todayIn(timeZone), [timeZone]);
@@ -634,7 +649,7 @@ export function Calendar(props: CalendarProps) {
 
   /* ---- keyboard ---- */
 
-  const [headerView, setHeaderView] = React.useState<HeaderView>("days");
+  const [headerView, setHeaderView] = React.useState<HeaderView>(defaultView);
 
   const onGridKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {

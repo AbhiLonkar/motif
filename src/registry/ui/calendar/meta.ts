@@ -18,6 +18,7 @@ export const meta = {
         "utils",
         "compose",
         "use-controllable-state",
+        "locale",
         "date",
         "date-locale",
       ],

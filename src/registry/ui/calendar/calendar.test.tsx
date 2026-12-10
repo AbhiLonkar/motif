@@ -32,6 +32,18 @@ const base = { locale: "en-US", defaultMonth: DEC } as const;
 
 const day = (name: string | RegExp) => screen.getByRole("button", { name });
 
+/**
+ * A day's accessible name puts "today" directly after the date and before every other suffix
+ * ("December 10, 2026, today, in range"). Tests that pin `defaultMonth` to December 2026 but
+ * not the clock would therefore pass or fail by calendar date: `dayLabel("December 10, 2026", "in range")`
+ * stops matching on 10 December 2026 — and in a far-eastern zone, already on the 9th.
+ *
+ * This builds the matcher with "today" optional, so a suffix assertion is about the suffix and
+ * nothing else. Tests that are *about* today pin the system clock instead (see above).
+ */
+const dayLabel = (date: string, suffix: string) =>
+  new RegExp(`${date}, (?:today, )?${suffix}`);
+
 /** The one element with this data-slot, typed as an HTMLElement for `within` and jest-dom. */
 const slot = (name: string) => must(document.querySelector<HTMLElement>(`[data-slot="${name}"]`));
 const active = () => document.activeElement as HTMLElement;
@@ -358,7 +370,7 @@ describe("Calendar disabled and unavailable days", () => {
         isDateUnavailable={(date) => date.day === 12}
       />,
     );
-    const twelfth = day(/December 12, 2026, unavailable/);
+    const twelfth = day(dayLabel("December 12, 2026", "unavailable"));
     expect(twelfth).toHaveAttribute("data-unavailable", "");
     await user.click(twelfth);
     expect(onValueChange).not.toHaveBeenCalled();
@@ -456,7 +468,7 @@ describe("Calendar selection modes", () => {
     await user.click(day(/December 10, 2026/));
     expect(onValueChange).toHaveBeenCalledWith(d(2026, 12, 10));
     // aria-selected lives on the owning gridcell: it is not valid on role="button".
-    expect(must(day(/December 10, 2026, selected/).closest("td"))).toHaveAttribute(
+    expect(must(day(dayLabel("December 10, 2026", "selected")).closest("td"))).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -468,8 +480,8 @@ describe("Calendar selection modes", () => {
     render(<Calendar {...base} value={d(2026, 12, 3)} onValueChange={onValueChange} />);
     await user2.click(day(/December 10, 2026/));
     expect(onValueChange).toHaveBeenCalledWith(d(2026, 12, 10));
-    expect(day(/December 3, 2026, selected/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /December 10, 2026, selected/ })).toBeNull();
+    expect(day(dayLabel("December 3, 2026", "selected"))).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: dayLabel("December 10, 2026", "selected") })).toBeNull();
   }, SLOW);
 
   it("single: deselectable clears on a second click, and is off by default", async () => {
@@ -478,13 +490,13 @@ describe("Calendar selection modes", () => {
     const { unmount } = render(
       <Calendar {...base} defaultValue={DEC} onValueChange={onValueChange} />,
     );
-    await user.click(day(/December 8, 2026, selected/));
+    await user.click(day(dayLabel("December 8, 2026", "selected")));
     expect(onValueChange).toHaveBeenLastCalledWith(DEC);
     unmount();
 
     const user2 = userEvent.setup();
     render(<Calendar {...base} defaultValue={DEC} deselectable onValueChange={onValueChange} />);
-    await user2.click(day(/December 8, 2026, selected/));
+    await user2.click(day(dayLabel("December 8, 2026", "selected")));
     expect(onValueChange).toHaveBeenLastCalledWith(null);
   }, SLOW);
 
@@ -504,7 +516,7 @@ describe("Calendar selection modes", () => {
     expect(onValueChange).not.toHaveBeenCalled();
 
     // Toggling an existing one off still works.
-    await user.click(day(/December 8, 2026, selected/));
+    await user.click(day(dayLabel("December 8, 2026", "selected")));
     expect(onValueChange).toHaveBeenLastCalledWith([d(2026, 12, 10)]);
   }, SLOW);
 
@@ -536,9 +548,9 @@ describe("Calendar selection modes", () => {
           defaultValue={{ start: d(2026, 12, 8), end: d(2026, 12, 12) }}
         />,
       );
-      expect(day(/December 8, 2026, range start/)).toHaveAttribute("data-range-start", "");
-      expect(day(/December 12, 2026, range end/)).toHaveAttribute("data-range-end", "");
-      expect(day(/December 10, 2026, in range/)).toHaveAttribute("data-in-range", "");
+      expect(day(dayLabel("December 8, 2026", "range start"))).toHaveAttribute("data-range-start", "");
+      expect(day(dayLabel("December 12, 2026", "range end"))).toHaveAttribute("data-range-end", "");
+      expect(day(dayLabel("December 10, 2026", "in range"))).toHaveAttribute("data-in-range", "");
       expect(day(/December 7, 2026/)).not.toHaveAttribute("data-in-range");
     }, SLOW);
 
@@ -855,7 +867,7 @@ describe("Calendar custom rendering", () => {
     );
     expect(screen.getByTestId("cell-2026-12-08")).toBeInTheDocument();
     // The accessible name still carries the full date plus the custom description.
-    const button = day(/^Tuesday, December 8, 2026, 3 events$/);
+    const button = day(dayLabel("^Tuesday, December 8, 2026", "3 events$"));
     expect(button).toHaveAttribute("data-slot", "calendar-day");
   });
 
@@ -888,9 +900,9 @@ describe("Calendar data attributes", () => {
         isDateUnavailable={(date) => date.day === 21}
       />,
     );
-    expect(day(/December 8, 2026, range start/)).toHaveAttribute("data-range-start", "");
-    expect(day(/December 12, 2026, range end/)).toHaveAttribute("data-range-end", "");
-    expect(day(/December 10, 2026, in range/)).toHaveAttribute("data-in-range", "");
+    expect(day(dayLabel("December 8, 2026", "range start"))).toHaveAttribute("data-range-start", "");
+    expect(day(dayLabel("December 12, 2026", "range end"))).toHaveAttribute("data-range-end", "");
+    expect(day(dayLabel("December 10, 2026", "in range"))).toHaveAttribute("data-in-range", "");
     expect(day(/November 29, 2026/)).toHaveAttribute("data-outside-month", "");
     expect(day(/December 20, 2026/)).toHaveAttribute("data-disabled", "");
     expect(day(/December 21, 2026/)).toHaveAttribute("data-unavailable", "");
@@ -931,7 +943,7 @@ describe("Calendar data attributes", () => {
     );
     const first = within(screen.getByTestId("one"));
     await user.click(first.getByRole("button", { name: /December 10, 2026/ }));
-    expect(first.getByRole("button", { name: /December 10, 2026, selected/ })).toBeInTheDocument();
+    expect(first.getByRole("button", { name: dayLabel("December 10, 2026", "selected") })).toBeInTheDocument();
     // The second calendar must not have changed.
     expect(
       within(screen.getByTestId("two")).queryByRole("button", { name: /selected/ }),
@@ -1064,9 +1076,9 @@ describe("Async month data", () => {
     await waitFor(() => {
       expect(screen.getByText("£120")).toBeInTheDocument();
     });
-    expect(day(/December 11, 2026, unavailable/)).toBeInTheDocument();
+    expect(day(dayLabel("December 11, 2026", "unavailable"))).toBeInTheDocument();
     // The price reaches assistive tech through the accessible name, not the visual text.
-    expect(day(/December 10, 2026, £120 per night/)).toBeInTheDocument();
+    expect(day(dayLabel("December 10, 2026", "£120 per night"))).toBeInTheDocument();
   }, SLOW);
 
   it("prefetches the neighbouring months", async () => {
@@ -1296,8 +1308,8 @@ describe("Calendar edge cases", () => {
       />,
     );
     // Normalized rather than rendered as an empty or inverted band.
-    expect(day(/December 8, 2026, range start/)).toBeInTheDocument();
-    expect(day(/December 12, 2026, range end/)).toBeInTheDocument();
+    expect(day(dayLabel("December 8, 2026", "range start"))).toBeInTheDocument();
+    expect(day(dayLabel("December 12, 2026", "range end"))).toBeInTheDocument();
   });
 
   it("accepts a controlled range of null", () => {

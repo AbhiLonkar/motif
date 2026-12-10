@@ -30,6 +30,32 @@ import { Switch } from "@/playground/components/Switch";
 import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { SectionHeader } from "./SectionHeader";
 import { DateCoreLab } from "./date/DateCoreLab";
+import { DebugValue } from "./date/DebugValue";
+import {
+  DateFieldKeyboardMap,
+  DateFieldLab,
+  MobileKeyboardNotes,
+  TypingScripts,
+} from "./date/DateFieldLab";
+import {
+  BirthdayDatePickerDemo,
+  ClassicDatePickerDemo,
+  DatePickerKeyboardMap,
+  NativeDatePickerDemo,
+  PresetsDatePickerDemo,
+} from "./date/DatePickerLab";
+import {
+  AnalyticsRangeDemo,
+  BookingRangeDemo,
+  RangePickerDemo,
+  SingleButtonRangeDemo,
+} from "./date/DateRangePickerLab";
+import {
+  DateFormLab,
+  LocaleProviderLab,
+  PickerNestingLab,
+} from "./date/DateIntegrationLabs";
+import { dateFieldsMetas } from "./date/date-metas";
 import { makeLoadBookingMonth, makeLoadEventMonth } from "./date/calendar-mocks";
 
 function variantMeta(name: string): RegistryVariant {
@@ -517,16 +543,6 @@ function ControlledMonthLab() {
   );
 }
 
-/* Helpers ------------------------------------------------------------------------------------ */
-
-function DebugValue({ label, value }: { label: string; value: string }) {
-  return (
-    <p className="font-mono text-xs text-muted-foreground tabular-nums">
-      <span className="text-foreground">{label}</span>: {value}
-    </p>
-  );
-}
-
 /* Section ------------------------------------------------------------------------------------ */
 
 export function DateSection() {
@@ -535,9 +551,11 @@ export function DateSection() {
       <SectionHeader
         id="date"
         title="Date & Time"
-        description={calendarMeta.description}
-        count={calendarMeta.variants.length}
+        description="The calendar model and grid, the segmented field built on it, and the two pickers that combine them."
+        count={dateFieldsMetas.reduce((total, meta) => total + meta.variants.length, 0)}
       />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">Calendar</h3>
       <KeyboardMap
         title="Calendar"
         source="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
@@ -553,6 +571,32 @@ export function DateSection() {
       <ControlledMonthLab />
       <FormLab />
       <DateCoreLab />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">DateField</h3>
+      <DateFieldKeyboardMap />
+      <DateFieldLab />
+      <TypingScripts />
+      <MobileKeyboardNotes />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">DatePicker</h3>
+      <DatePickerKeyboardMap />
+      <ClassicDatePickerDemo />
+      <PresetsDatePickerDemo />
+      <BirthdayDatePickerDemo />
+      <NativeDatePickerDemo />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">DateRangePicker</h3>
+      <RangePickerDemo />
+      <AnalyticsRangeDemo />
+      <BookingRangeDemo />
+      <SingleButtonRangeDemo />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">
+        Locale, nesting and forms
+      </h3>
+      <LocaleProviderLab />
+      <PickerNestingLab />
+      <DateFormLab />
     </section>
   );
 }

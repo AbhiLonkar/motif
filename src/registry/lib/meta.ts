@@ -286,6 +286,42 @@ export const meta = {
       registryDependencies: ["date"],
     },
     {
+      name: "locale",
+      title: "LocaleProvider",
+      description:
+        "Supplies locale, direction, time zone, week start, hour cycle and numbering system as defaults to the components below it; explicit props always win, and nested providers merge. Plus useLocale / useResolvedLocale / useResolvedTimeZone / useLocaleDir and useMessages() for the partial-override messages convention.",
+      file: "locale.tsx",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "date-segments",
+      title: "Date segment engine",
+      description:
+        "The locale-driven model behind segmented date (and, later, time) inputs: segment order and separators from Intl.formatToParts, per-segment ranges that know the month's length, digit typing with overflow-based auto-advance, month-name typing, arrow / page / Home / End steps with wrapping, Backspace and Delete, sliding-window two-digit year expansion, and paste parsing for ISO, locale-order and month-name text. Pure: no React state, no DOM, no Date objects.",
+      file: "date-segments.ts",
+      dependencies: [],
+      registryDependencies: ["date"],
+    },
+    {
+      name: "date-picker-core",
+      title: "Date picker engine",
+      description:
+        "The engine shared by DatePicker and DateRangePicker, for the same reason @/lib/menu exists: a registry component may not import another family, and a picker needs both Calendar and DateField. Holds the open / draft transaction (a dismissal is a cancel, never a commit), the visible month, the popover-or-sheet dialog on the shared layer stack, APG focus-on-open, range order / length / unavailable validation, previous-period derivation and Intl date and range formatting. Renders no calendar or field markup.",
+      file: "date-picker-core.tsx",
+      dependencies: ["react", "motion"],
+      registryDependencies: [
+        "utils",
+        "compose",
+        "motion-tokens",
+        "use-controllable-state",
+        "use-media-query",
+        "floating",
+        "overlay",
+        "date",
+      ],
+    },
+    {
       name: "menu",
       title: "Menu engine",
       description:

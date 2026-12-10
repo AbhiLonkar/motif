@@ -46,6 +46,7 @@ import { TextsSection } from "./sections/TextsSection";
 import { ComboboxSection } from "./sections/ComboboxSection";
 import { CommandSection } from "./sections/CommandSection";
 import { DateSection } from "./sections/DateSection";
+import { dateFieldsMetas } from "./sections/date/date-metas";
 
 export interface Family {
   /** Anchor id, used by the left nav. Must match the section's id. */
@@ -91,5 +92,14 @@ export const families: Family[] = [
   },
   { id: "combobox", meta: comboboxMeta, Section: ComboboxSection },
   { id: "command", meta: commandMeta, Section: CommandSection },
-  { id: "date", meta: { ...calendarMeta, title: "Date & Time" }, Section: DateSection },
+  {
+    id: "date",
+    // One nav entry for the whole date block (see dateFieldsMetas).
+    meta: {
+      ...calendarMeta,
+      title: "Date & Time",
+      variants: dateFieldsMetas.flatMap((m) => m.variants),
+    },
+    Section: DateSection,
+  },
 ];
