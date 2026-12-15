@@ -304,6 +304,60 @@ export const meta = {
       registryDependencies: ["date"],
     },
     {
+      name: "datetime",
+      title: "PlainTime / PlainDateTime",
+      description:
+        "Wall-clock times and date-times with no zone: { hour, minute, second, millisecond } and PlainDate & PlainTime, both Temporal-compatible. Milliseconds-since-midnight arithmetic (wrapping, with an explicit day overflow for overnight ranges), step rounding from midnight, comparison and clamping, and strict ISO parsers / formatters for \"HH:mm[:ss]\" and \"YYYY-MM-DDTHH:mm[:ss]\" that reject an offset rather than reading an instant as a wall clock. No Date objects in the maths.",
+      file: "datetime.ts",
+      dependencies: [],
+      registryDependencies: ["date"],
+    },
+    {
+      name: "timezone",
+      title: "Time zones",
+      description:
+        "The zone engine, on Intl alone (no tzdata, no library): offsets at an instant including fractional ones (+05:45, +10:30) and historical ones, wall-clock to instant with Temporal's disambiguation modes (compatible / earlier / later / reject) that DETECT and REPORT gaps and overlaps instead of guessing, ZonedDateTime, DST-safe arithmetic (exact elapsed time vs calendar days), alias canonicalization, transition finding, instant-generated day slots so a DST day never shows an impossible time, localized zone names, and RFC 9557 (\"…+05:30[Asia/Kolkata]\") parse / format.",
+      file: "timezone.ts",
+      dependencies: [],
+      registryDependencies: ["date", "datetime"],
+    },
+    {
+      name: "time-locale",
+      title: "Time locale info",
+      description:
+        "Everything Intl knows about writing a time: the locale's hour cycle (h11/h12/h23/h24, honouring a -u-hc- tag), the 12 AM = 00 / 12 PM = 12 conversions between stored and displayed hours, localized day-period names with typable first letters (plus an ASCII a/p fallback), segment order and separators from formatToParts (ko-KR puts the period first), the date/time separator for combined fields, and localized time and duration formatting. Every formatter is memoized.",
+      file: "time-locale.ts",
+      dependencies: [],
+      registryDependencies: ["datetime"],
+    },
+    {
+      name: "time-segments",
+      title: "Time segment engine",
+      description:
+        "The time half of the segment engine, reusing Day 13's state shape unchanged: locale-ordered hour / minute / second / dayPeriod segments, digit typing with the same overflow-based auto-advance (h12 \"1\" waits and \"2\" advances; minutes advance from \"6\"), day-period letters, arrows that wrap within a segment WITHOUT carrying by default (opt-in carry), minute steps, Home / End, and ARIA values that report the displayed hour. Pure: no React state, no DOM, no Date objects.",
+      file: "time-segments.ts",
+      dependencies: [],
+      registryDependencies: ["datetime", "time-locale", "date-segments"],
+    },
+    {
+      name: "use-ticker",
+      title: "useTicker",
+      description:
+        "One wall-clock-aligned timer for every live clock on the page (a four-hundred-row zone list is one interval, not four hundred): ticks land on the minute boundary so a displayed time is never stale, nothing runs while the tab is hidden and subscribers catch up on return, and tickIntervalFor() picks seconds / minutes / hours from how far away a relative time is.",
+      file: "use-ticker.ts",
+      dependencies: ["react"],
+      registryDependencies: [],
+    },
+    {
+      name: "csv",
+      title: "CSV export",
+      description:
+        "toCSV / exportToCSV: RFC 4180 quoting, a formula-injection guard (cells starting with = + - @ tab or CR are prefixed with an apostrophe so a spreadsheet never evaluates them), a UTF-8 BOM so Excel reads accents, and downloadBlob for any generated file.",
+      file: "csv.ts",
+      dependencies: [],
+      registryDependencies: [],
+    },
+    {
       name: "date-picker-core",
       title: "Date picker engine",
       description:

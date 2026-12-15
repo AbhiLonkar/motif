@@ -21,7 +21,7 @@
   --popover-foreground: oklch(0.207 0.033 288.5);
 
   /* Brand #8B7CF6 is 3.3:1 on white text, so light-mode primary is a deeper
-     step of the same hue (≈ #6F55E2, 5.16:1) to clear WCAG AA with white text. */
+     step of the same hue (â‰ˆ #6F55E2, 5.16:1) to clear WCAG AA with white text. */
   --primary: oklch(0.555 0.205 286);
   --primary-foreground: oklch(1 0 0);
 
@@ -50,6 +50,32 @@
   --warning-foreground: oklch(0.24 0.05 60);
   --info: oklch(0.53 0.14 245);
   --info-foreground: oklch(1 0 0);
+
+  /* Chart series (categorical). Assigned in this order, never cycled or sorted by value.
+     Validated by scripts/check-chart-palette.ts: every slot >= 3:1 on the background
+     (WCAG 1.4.11) and every ADJACENT pair >= 8 OKLab dE under simulated protanopia and
+     deuteranopia (Machado 2009) and >= 15 under normal vision. Re-run it after any change. */
+  --chart-1: oklch(0.55 0.17 255); /* blue */
+  --chart-2: oklch(0.62 0.17 45); /* orange */
+  --chart-3: oklch(0.61 0.11 178); /* teal */
+  --chart-4: oklch(0.65 0.13 75); /* amber */
+  --chart-5: oklch(0.6 0.19 350); /* pink */
+  --chart-6: oklch(0.55 0.15 145); /* green */
+  --chart-7: oklch(0.5 0.2 290); /* violet */
+  --chart-8: oklch(0.56 0.2 25); /* red */
+  /* Semantic chart colours. Positive / negative are teal / red-orange, not green / red,
+     which collapse under deuteranopia; sign is still always shown by position or an icon. */
+  --chart-positive: oklch(0.54 0.095 182);
+  --chart-negative: oklch(0.57 0.19 35);
+  --chart-neutral: oklch(0.58 0.02 288);
+  --chart-grid: oklch(0.93 0.012 293);
+  --chart-axis: oklch(0.78 0.02 290);
+  --chart-reference: oklch(0.45 0.05 290);
+  /* Scale anchors for sequential (one hue, light -> dark) and diverging (two poles via
+     --chart-negative / --chart-positive around a neutral midpoint) scales. */
+  --chart-sequential-start: oklch(0.96 0.025 255);
+  --chart-sequential-end: oklch(0.42 0.14 260);
+  --chart-diverging-mid: oklch(0.95 0.005 290);
 }
 
 .dark {
@@ -62,7 +88,7 @@
   --popover: oklch(0.2 0.026 288);
   --popover-foreground: oklch(0.965 0.008 290);
 
-  /* In dark mode the brand violet (lifted slightly, ≈ #988CFC) is the primary, with ink text. */
+  /* In dark mode the brand violet (lifted slightly, â‰ˆ #988CFC) is the primary, with ink text. */
   --primary: oklch(0.7 0.16 286);
   --primary-foreground: oklch(0.17 0.035 288);
 
@@ -88,6 +114,26 @@
   --warning-foreground: oklch(0.17 0.035 288);
   --info: oklch(0.74 0.12 240);
   --info-foreground: oklch(0.17 0.035 288);
+
+  /* The same eight hues, stepped for the dark background (OKLCH L 0.63-0.70). */
+  --chart-1: oklch(0.66 0.15 255);
+  --chart-2: oklch(0.7 0.16 45);
+  --chart-3: oklch(0.66 0.115 180);
+  --chart-4: oklch(0.7 0.14 85);
+  --chart-5: oklch(0.66 0.18 350);
+  --chart-6: oklch(0.66 0.16 145);
+  --chart-7: oklch(0.66 0.17 290);
+  --chart-8: oklch(0.63 0.19 25);
+  --chart-positive: oklch(0.7 0.12 180);
+  --chart-negative: oklch(0.68 0.17 35);
+  --chart-neutral: oklch(0.62 0.02 288);
+  --chart-grid: oklch(0.27 0.025 288);
+  --chart-axis: oklch(0.42 0.03 288);
+  --chart-reference: oklch(0.8 0.04 290);
+  /* Sequential flips its anchor in dark: "near zero" recedes toward the dark surface. */
+  --chart-sequential-start: oklch(0.24 0.04 258);
+  --chart-sequential-end: oklch(0.82 0.11 245);
+  --chart-diverging-mid: oklch(0.3 0.012 288);
 }
 
 /* ==========================================================================
@@ -143,6 +189,22 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+
+  /* fill-chart-1 / stroke-chart-1 / bg-chart-1 â€¦ */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-positive: var(--chart-positive);
+  --color-chart-negative: var(--chart-negative);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+  --color-chart-reference: var(--chart-reference);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -227,6 +289,18 @@
   --input: oklch(0.72 0.04 60);
   --ring: oklch(0.6 0.16 45);
   --radius: 0rem;
+  /* Charts: the same validated hues in the alternate "warm" order (orange first). This order
+     also passes every adjacent gate (worst CVD dE 11.5 light / 12.8 dark), so a theme can
+     re-order series colours without code changes. */
+  --chart-1: oklch(0.62 0.17 45);
+  --chart-2: oklch(0.6 0.19 350);
+  --chart-3: oklch(0.65 0.13 75);
+  --chart-4: oklch(0.61 0.11 178);
+  --chart-5: oklch(0.55 0.17 255);
+  --chart-6: oklch(0.55 0.15 145);
+  --chart-7: oklch(0.5 0.2 290);
+  --chart-8: oklch(0.56 0.2 25);
+  --chart-grid: oklch(0.88 0.02 60);
 }
 :where(.dark) .theme-test,
 .theme-test:where(.dark) {
@@ -239,4 +313,13 @@
   --border: oklch(0.42 0.04 55);
   --input: oklch(0.46 0.05 55);
   --ring: oklch(0.76 0.14 60);
+  --chart-1: oklch(0.7 0.16 45);
+  --chart-2: oklch(0.66 0.18 350);
+  --chart-3: oklch(0.7 0.14 85);
+  --chart-4: oklch(0.66 0.115 180);
+  --chart-5: oklch(0.66 0.15 255);
+  --chart-6: oklch(0.66 0.16 145);
+  --chart-7: oklch(0.66 0.17 290);
+  --chart-8: oklch(0.63 0.19 25);
+  --chart-grid: oklch(0.32 0.03 55);
 }

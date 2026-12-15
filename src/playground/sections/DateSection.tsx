@@ -55,6 +55,21 @@ import {
   LocaleProviderLab,
   PickerNestingLab,
 } from "./date/DateIntegrationLabs";
+import { DstLab } from "./date/DstLab";
+import { TimeFieldKeyboardMap, TimeLab, TimeRangeLab } from "./date/TimeLab";
+import {
+  BookingSlotsDemo,
+  TimePickerKeyboardMap,
+  TimePickerLab,
+  TimePickerVariantsDemo,
+} from "./date/TimePickerLab";
+import {
+  RelativeTimeDemo,
+  TimeZoneSearchExamples,
+  TimeZoneSelectLab,
+  WorldClockDemo,
+} from "./date/TimeZoneLab";
+import { MeetingSchedulerDemo, OrganiserVersusViewerDemo } from "./date/MeetingLab";
 import { dateFieldsMetas } from "./date/date-metas";
 import { makeLoadBookingMonth, makeLoadEventMonth } from "./date/calendar-mocks";
 
@@ -590,6 +605,32 @@ export function DateSection() {
       <AnalyticsRangeDemo />
       <BookingRangeDemo />
       <SingleButtonRangeDemo />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">Time</h3>
+      {TimeFieldKeyboardMap}
+      <TimeLab />
+      <TimeRangeLab />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">TimePicker</h3>
+      {TimePickerKeyboardMap}
+      <TimePickerLab />
+      <BookingSlotsDemo />
+      <TimePickerVariantsDemo />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">
+        Time zones and DST
+      </h3>
+      <DstLab />
+      <TimeZoneSelectLab />
+      {TimeZoneSearchExamples}
+      <WorldClockDemo />
+      <RelativeTimeDemo />
+
+      <h3 className="text-sm font-semibold text-muted-foreground">
+        Scheduling across zones
+      </h3>
+      <MeetingSchedulerDemo />
+      <OrganiserVersusViewerDemo />
 
       <h3 className="text-sm font-semibold text-muted-foreground">
         Locale, nesting and forms

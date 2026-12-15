@@ -47,6 +47,12 @@ import { ComboboxSection } from "./sections/ComboboxSection";
 import { CommandSection } from "./sections/CommandSection";
 import { DateSection } from "./sections/DateSection";
 import { dateFieldsMetas } from "./sections/date/date-metas";
+import { tableMeta } from "@/registry/ui/table";
+import { dataTableMeta } from "@/registry/ui/data-table";
+import { TablesSection } from "./sections/TablesSection";
+import { barMeta } from "@/registry/ui/chart/bar";
+import { ChartsSection } from "./sections/ChartsSection";
+import { chartsMetas } from "./sections/charts/charts-metas";
 
 export interface Family {
   /** Anchor id, used by the left nav. Must match the section's id. */
@@ -101,5 +107,21 @@ export const families: Family[] = [
       variants: dateFieldsMetas.flatMap((m) => m.variants),
     },
     Section: DateSection,
+  },
+  {
+    id: "tables",
+    // One nav entry for the table primitives and the DataTable built on them.
+    meta: {
+      ...tableMeta,
+      title: "Tables",
+      variants: [...tableMeta.variants, ...dataTableMeta.variants],
+    },
+    Section: TablesSection,
+  },
+  {
+    id: "charts",
+    // One nav entry for the bar, line and area families.
+    meta: { ...barMeta, title: "Charts", variants: chartsMetas.flatMap((m) => m.variants) },
+    Section: ChartsSection,
   },
 ];

@@ -653,6 +653,10 @@ export function DateField({
 
   const isoValue = effectiveValue ? toISODate(effectiveValue) : "";
 
+  // Hoisted above the `if (native)` return: a hook called inside conditionally returned JSX runs
+  // only on that branch, so toggling `native` on a mounted field would change the hook count.
+  const mergedNativeRef = useMergedRefs<HTMLInputElement>(nativeRef, boundRefCallback);
+
   if (native) {
     return (
       <div
@@ -661,7 +665,7 @@ export function DateField({
       >
         <input
           {...(fieldProps as React.ComponentProps<"input">)}
-          ref={useMergedRefs<HTMLInputElement>(nativeRef, boundRefCallback)}
+          ref={mergedNativeRef}
           type="date"
           data-slot="date-field-native"
           data-valid={dataAttr(validProp ?? field?.valid ?? false)}
