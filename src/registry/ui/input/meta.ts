@@ -349,19 +349,6 @@ export const meta = {
         },
       ],
     },
-    {
-      name: "masked",
-      title: "Masked input",
-      description:
-        "Pattern masks (9 digit, a letter, * alphanumeric) with presets for phone, card, date and time. Caret stays put when typing, deleting or pasting in the middle; onValueChange(raw, formatted); name submits the formatted value, rawName adds the raw one; IME-aware.",
-      file: "masked-input.tsx",
-      dependencies: ["react"],
-      registryDependencies: ["use-controllable-state", "use-merged-refs", "input/default"],
-      slots: [
-        { name: "root", dataSlot: "input-root", description: "Wrapper around the <input>" },
-        { name: "input", dataSlot: "input", description: "The <input>" },
-      ],
-    },
   ],
 } satisfies RegistryItemMeta;
 

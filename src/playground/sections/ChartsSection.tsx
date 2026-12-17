@@ -25,6 +25,10 @@ import {
   TrendLineDemo,
 } from "./charts/LineChartsDemo";
 import { ChartA11yLab, ChartColorLab, ChartPerfDemo, ChartStatesDemo } from "./charts/ChartLabs";
+import { FilterDonutDemo, PieDemo } from "./charts/PieDemos";
+import { SparklineDemos, StatDemos } from "./charts/SparklineStatDemos";
+import { RadialDemos } from "./charts/RadialDemos";
+import { HeatmapDemos } from "./charts/HeatmapDemos";
 import { chartsMetas } from "./charts/charts-metas";
 
 export function ChartsSection() {
@@ -33,7 +37,7 @@ export function ChartsSection() {
       <SectionHeader
         id="charts-title"
         title="Charts"
-        description={`${barMeta.description} ${lineMeta.description} ${areaMeta.description}`}
+        description={`${barMeta.description} ${lineMeta.description} ${areaMeta.description} Plus pie / donut, radial progress and activity rings, calendar heatmaps, sparklines and KPI stats.`}
         count={chartsMetas.reduce((n, m) => n + m.variants.length, 0)}
       />
       <ChartKeyboardMap />
@@ -56,6 +60,12 @@ export function ChartsSection() {
           <RealtimeLineDemo />
           <SyncedLinesDemo />
           <AreaDemo />
+          <PieDemo />
+          <FilterDonutDemo />
+          <RadialDemos />
+          <HeatmapDemos />
+          <SparklineDemos />
+          <StatDemos />
           <ChartStatesDemo />
           <ChartColorLab />
           <ChartPerfDemo />
@@ -71,8 +81,9 @@ function ChartKeyboardMap() {
       title="Chart keyboard"
       bindings={[
         { keys: ["Tab"], action: "Focus the chart (one tab stop), then the legend buttons" },
-        { keys: ["←", "→"], action: "Previous / next category (↑ / ↓ for horizontal bars); flipped when the axis is mirrored in RTL" },
-        { keys: ["↑", "↓"], action: "Switch series (← / → for horizontal bars)" },
+        { keys: ["←", "→"], action: "Previous / next category (↑ / ↓ for horizontal bars); flipped when the axis is mirrored in RTL. Pie: around the ring" },
+        { keys: ["↑", "↓"], action: "Switch series (← / → for horizontal bars). Pie: switch rings. Activity rings: switch rings" },
+        { keys: ["Arrows", "Home", "End", "PageUp", "PageDown"], action: "Calendar heatmap (grid): move between days; Home / End = start / end of the row, Ctrl+Home / Ctrl+End = first / last day; PageUp / PageDown = previous / next month" },
         { keys: ["Home", "End"], action: "First / last category" },
         { keys: ["Enter", "Space"], action: "Activate the point (drill-down)" },
         { keys: ["Esc"], action: "Clear the active point (only then; otherwise it reaches the dialog / page)" },

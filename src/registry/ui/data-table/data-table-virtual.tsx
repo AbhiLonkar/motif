@@ -45,7 +45,7 @@ export interface UseDataTableVirtualizerOptions {
    * Default: the row model's length. Pass -1 when the total is unknown.
    */
   totalRows?: number;
-  /** Row ids that must stay mounted even when scrolled away (the grid's focused row). */
+  /** Row ids that must stay mounted even when scrolled away (a row holding focus). */
   keepMounted?: () => readonly string[];
   /** Passed through to TanStack Virtual (tests use it to fake a viewport). */
   virtualizerOptions?: Partial<VirtualizerOptions<HTMLDivElement, HTMLTableRowElement>>;
@@ -55,7 +55,7 @@ export interface DataTableVirtualizer<TData> extends DataTableFeature<TData> {
   /** Scroll a row into view by id. Resolves once the row is rendered (false: not in the model). */
   scrollToRow: (rowId: string, options?: { align?: "start" | "center" | "end" | "auto" }) => boolean;
   scrollToIndex: (index: number, options?: { align?: "start" | "center" | "end" | "auto" }) => void;
-  /** Rows per visible page (PageUp / PageDown in grid mode). */
+  /** Rows per visible page (for PageUp / PageDown handling). */
   getPageSize: () => number;
   /** The index range currently rendered (excluding force-mounted rows). */
   getRange: () => { start: number; end: number } | null;
@@ -131,7 +131,7 @@ export function useDataTableVirtualizer<TData>(
 
   // Reset to the top on a new result set; keep the position on a refetch of the same one.
   const state = table.getState();
-  const resultKey = JSON.stringify([state.sorting, state.columnFilters, state.globalFilter, state.grouping]);
+  const resultKey = JSON.stringify([state.sorting, state.columnFilters, state.globalFilter]);
   const previousKey = React.useRef(resultKey);
   React.useEffect(() => {
     if (previousKey.current === resultKey) return;

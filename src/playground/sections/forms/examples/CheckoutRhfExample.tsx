@@ -10,7 +10,7 @@ import {
   FieldLegend,
   Fieldset,
 } from "@/registry/ui/field";
-import { Input, MaskedInput } from "@/registry/ui/input";
+import { Input } from "@/registry/ui/input";
 import { NativeSelect } from "@/registry/ui/native-select";
 import { Select } from "@/registry/ui/select";
 import { RadioCard, RadioGroup } from "@/registry/ui/radio-group";
@@ -71,7 +71,7 @@ const DEFAULTS: RhfCheckout = {
 /**
  * The same checkout with React Hook Form + Zod.
  *
- * - `register()` wherever Motif renders a native element: Input, MaskedInput, NativeSelect,
+ * - `register()` wherever Motif renders a native element: Input, NativeSelect,
  *   every RadioCard (native radios sharing a name) and Checkbox.
  * - `Controller` for Select (a custom combobox; its value isn't a DOM value).
  * - Errors go to `<Field error>`, so labels, aria-invalid and aria-describedby stay wired.
@@ -252,8 +252,7 @@ export function CheckoutRhfExample() {
           <FieldLegend>Payment</FieldLegend>
           <Field required error={errors.card?.message}>
             <FieldLabel>Card number</FieldLabel>
-            {/* register: MaskedInput is a real <input>; RHF reads the formatted value */}
-            <MaskedInput mask="card" {...register("card")} />
+            <Input inputMode="numeric" autoComplete="cc-number" {...register("card")} />
             <FieldDescription>Try 4000 0000 0000 0002 to see a declined card.</FieldDescription>
             <FieldError />
           </Field>

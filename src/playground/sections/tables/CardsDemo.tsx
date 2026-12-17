@@ -12,7 +12,6 @@ import {
   textColumn,
   useDataTable,
   useDataTableCards,
-  useDataTableEditing,
 } from "@/registry/ui/data-table";
 import { Badge, type BadgeVariant } from "@/registry/ui/badge";
 import { Pagination } from "@/registry/ui/pagination";
@@ -20,8 +19,6 @@ import { toast } from "@/registry/ui/toast";
 import { PreviewFrame } from "../../components/PreviewFrame";
 import { RenderProbe } from "../../components/RenderProbe";
 import { Segmented } from "../../components/Segmented";
-import { usePlaygroundSettings } from "../../lib/settings";
-import { BASE_LATENCY_MS, SLOW_NETWORK_MS } from "../../lib/mock";
 import { makeUsers, type DemoUser } from "./mock-users";
 import { TABLE_COMPONENTS } from "./PowerTableDemo";
 
@@ -32,21 +29,12 @@ const STATUS_VARIANT: Record<string, BadgeVariant> = {
   archived: "secondary",
 };
 const STATUSES = ["active", "pending", "invited", "archived"];
-const ROLES = ["Owner", "Admin", "Editor", "Viewer", "Billing"];
 
 const getRowId = (row: DemoUser) => row.id;
 
 const columns = [
   selectionColumn<DemoUser>(),
-  textColumn<DemoUser>({
-    id: "name",
-    header: "Name",
-    accessor: (row) => row.name,
-    size: 200,
-    mobile: "title",
-    editor: { type: "text", maxLength: 60 },
-    validate: (value) => (String(value ?? "").trim() ? undefined : "Give the member a name"),
-  }),
+  textColumn<DemoUser>({ id: "name", header: "Name", accessor: (row) => row.name, size: 200, mobile: "title" }),
   textColumn<DemoUser>({ id: "email", header: "Email", accessor: (row) => row.email, size: 260, mobile: "subtitle" }),
   statusColumn<DemoUser>({
     id: "status",
@@ -61,23 +49,9 @@ const columns = [
       </Badge>
     ),
   }),
-  textColumn<DemoUser>({
-    id: "role",
-    header: "Role",
-    accessor: (row) => row.role,
-    size: 120,
-    mobile: "meta",
-    editor: { type: "select", options: ROLES.map((role) => ({ value: role, label: role })) },
-  }),
+  textColumn<DemoUser>({ id: "role", header: "Role", accessor: (row) => row.role, size: 120, mobile: "meta" }),
   currencyColumn<DemoUser>({ id: "spend", header: "Spend", accessor: (row) => row.spend, currency: "USD", size: 130, mobile: "meta" }),
-  numberColumn<DemoUser>({
-    id: "logins",
-    header: "Logins",
-    accessor: (row) => row.logins,
-    size: 110,
-    mobile: "detail",
-    editor: { type: "number", min: 0 },
-  }),
+  numberColumn<DemoUser>({ id: "logins", header: "Logins", accessor: (row) => row.logins, size: 110, mobile: "detail" }),
   dateColumn<DemoUser>({ id: "joined", header: "Joined", accessor: (row) => row.joined, size: 140, mobile: "detail" }),
 ];
 
@@ -85,37 +59,22 @@ const INITIAL = makeUsers(36, 3);
 
 /**
  * The same table at 375px: a `<ul>` of cards (heading, subtitle, badge, meta, Show more),
- * Sort-by select, filters in a bottom sheet, a sticky bulk bar, and editing in a sheet that runs
- * the same validation as the grid. Switch to "Table" — sorting, filters, selection and the page
- * carry over, because both layouts render one table instance.
+ * Sort-by select, filters in a bottom sheet and a sticky bulk bar. Switch to "Table" — sorting,
+ * filters, selection and the page carry over, because both layouts render one table instance.
  */
 function CardsTable({ force }: { force: boolean }) {
-  const { slowNetwork, failNetwork } = usePlaygroundSettings();
   const [rows, setRows] = useState(INITIAL);
-  const latency = BASE_LATENCY_MS + (slowNetwork ? SLOW_NETWORK_MS : 0);
-
-  const editing = useDataTableEditing<DemoUser>({
-    data: rows,
-    columns,
-    getRowId,
-    onCellEdit: async (edit) => {
-      await new Promise<void>((resolve, reject) =>
-        window.setTimeout(() => (failNetwork ? reject(new Error("The server rejected the change (simulated)")) : resolve()), latency),
-      );
-      setRows((current) => current.map((row) => (row.id === edit.rowId ? edit.row : row)));
-    },
-    onCellEditError: (error) => toast.error(error instanceof Error ? error.message : "Couldn't save"),
-  });
 
   const { table } = useDataTable<DemoUser>({
-    data: editing.data,
+    data: rows,
     columns,
     getRowId,
     getRowLabel: (row) => row.name,
     pageSize: 6,
+    // Archiving updates rows in place: stay on the current page.
     autoResetPageIndex: false,
   });
-  const cards = useDataTableCards(table, { force, editing, headingLevel: 4 });
+  const cards = useDataTableCards(table, { force, headingLevel: 4 });
   const statusFilter = (table.getColumn("status")?.getFilterValue() as string | undefined) ?? "";
 
   const archive = (ids: string[]) => {
@@ -179,7 +138,7 @@ export function CardsDemo() {
   return (
     <PreviewFrame
       title="Mobile cards at 375px"
-      description="Below the breakpoint the table becomes a list of cards (each column's mobile meta decides where it goes). Sort with the select, filter in a bottom sheet, select cards for the sticky bulk bar, and Edit opens a sheet form validated like the grid. Toggle the layout: sort, filters, selection and page are preserved."
+      description="Below the breakpoint the table becomes a list of cards (each column's mobile meta decides where it goes). Sort with the select, filter in a bottom sheet, select cards for the sticky bulk bar. Toggle the layout: sort, filters, selection and page are preserved."
       meta="data-table-cards.tsx"
       controls={
         <Segmented

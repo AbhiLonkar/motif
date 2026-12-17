@@ -187,6 +187,44 @@ export const manyCategories = Array.from({ length: 40 }, (_, i) => {
   return { name: `SKU-${String(i + 1).padStart(3, "0")}`, units: Math.round(200 + rand() * 1800) };
 });
 
+/* -------------------------------------------------------------------------------------------------
+ * Day 18: pie
+ * -----------------------------------------------------------------------------------------------*/
+
+/** Marketing spend by channel (a donut's parts of a whole), this period and last. */
+export const spendByChannel = [
+  { name: "Search", current: 12400, previous: 11800 },
+  { name: "Social", current: 9800, previous: 7200 },
+  { name: "Display", current: 6100, previous: 6900 },
+  { name: "Email", current: 3900, previous: 3600 },
+  { name: "Affiliates", current: 2300, previous: 2600 },
+  { name: "Podcasts", current: 1100, previous: 400 },
+  { name: "Print", current: 600, previous: 900 },
+  { name: "Events", current: 450, previous: 1200 },
+];
+
+/** Device share of sessions. */
+export const deviceShare = [
+  { name: "Mobile", sessions: 58200 },
+  { name: "Desktop", sessions: 34900 },
+  { name: "Tablet", sessions: 6900 },
+];
+
+/** Fifty categories: a pie that should have been a bar chart (grouping + the dev warning). */
+export const fiftySlices = Array.from({ length: 50 }, (_, i) => {
+  const rand = mulberry32(1500 + i);
+  return { name: `Item ${i + 1}`, value: Math.round(4000 / (i + 1) + rand() * 120) };
+});
+
+/** Edge cases for slices: zero, negative and non-numeric values are excluded with a warning. */
+export const dirtySlices = [
+  { name: "Valid A", value: 420 },
+  { name: "Zero", value: 0 },
+  { name: "Negative", value: -80 },
+  { name: "Not a number", value: Number.NaN },
+  { name: "Valid B", value: 260 },
+];
+
 /** Drill-down: regions → countries. */
 export const regions = [
   { name: "Europe", revenue: 412000 },

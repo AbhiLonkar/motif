@@ -69,7 +69,7 @@ export interface TableComponents {
   TableHead: React.ComponentType<TableHeadLikeProps>;
   TableCell: React.ComponentType<TableCellLikeProps>;
   TableCaption: React.ComponentType<TableCaptionLikeProps>;
-  /** Optional (Day 16 footer totals). Defaults to a plain `<tfoot>`. */
+  /** Optional (a feature's `renderFooter` rows). Defaults to a plain `<tfoot>`. */
   TableFooter?: React.ComponentType<React.ComponentProps<"tfoot">>;
 }
 

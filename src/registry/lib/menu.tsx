@@ -20,8 +20,8 @@ import { getSafePolygon, isPointInPolygon, toBox, type Box, type Point } from "@
 import { ariaKeyShortcuts, formatHotkey, useHotkeyPlatform, useHotkeys } from "@/lib/use-hotkeys";
 
 /**
- * The menu engine: ONE implementation of the APG "Menu" pattern shared by Dropdown Menu, Context
- * Menu, Menubar and the Dock's "More" overflow, so keyboard and pointer behaviour is identical
+ * The menu engine: ONE implementation of the APG "Menu" pattern shared by Dropdown Menu and the
+ * Dock's "More" overflow, so keyboard and pointer behaviour is identical
  * everywhere. Families wrap these parts with their own names and `data-slot`s.
  *
  * - Roles: menu, menuitem, menuitemcheckbox / menuitemradio (aria-checked), group (+ label),
@@ -167,8 +167,6 @@ interface MenuRootContextValue {
   /** Record pointer movement during a press (the opening release is ignored until it moves). */
   trackPress: (x: number, y: number) => void;
   clearPress: () => void;
-  /** Menubar: move to the adjacent menu (+1 = next in reading order). Returns true if handled. */
-  onArrowOut?: (direction: 1 | -1) => boolean;
 }
 
 const MenuRootContext = React.createContext<MenuRootContextValue | null>(null);
@@ -349,10 +347,6 @@ export interface MenuRootProps {
   presentation?: MenuPresentation;
   /** ms before a submenu opens on hover. Default 100. */
   submenuOpenDelay?: number;
-  /** Menubar hook: ← / → from inside the menu move to the adjacent menu. */
-  onArrowOut?: (direction: 1 | -1) => boolean;
-  /** Tab-out reference (menubar root). Default: the trigger. */
-  tabOutAnchor?: HTMLElement | null;
   children?: React.ReactNode;
 }
 
@@ -376,8 +370,6 @@ export function MenuRoot({
   pressDragRelease = false,
   presentation = "popover",
   submenuOpenDelay: submenuOpenDelayProp = 100,
-  onArrowOut,
-  tabOutAnchor,
   children,
 }: MenuRootProps) {
   const reasonRef = React.useRef<MenuCloseReason | undefined>(undefined);
@@ -421,9 +413,9 @@ export function MenuRoot({
     [setOpenState],
   );
 
-  const latest = React.useRef({ trigger, returnFocusTo, tabOutAnchor, content, presentation });
+  const latest = React.useRef({ trigger, returnFocusTo, content, presentation });
   React.useEffect(() => {
-    latest.current = { trigger, returnFocusTo, tabOutAnchor, content, presentation };
+    latest.current = { trigger, returnFocusTo, content, presentation };
   });
 
   const closeAll = React.useCallback(
@@ -431,7 +423,6 @@ export function MenuRoot({
       const {
         trigger: t,
         returnFocusTo: back,
-        tabOutAnchor: tabAnchor,
         content: c,
         presentation: mode,
       } = latest.current;
@@ -441,7 +432,7 @@ export function MenuRoot({
       // Sheet mode: the modal focus trap returns focus after it closes (the trigger is inert
       // until then).
       if (mode !== "sheet") {
-        const reference = tabAnchor ?? target;
+        const reference = target;
         const exclude = c ? [c] : [];
         if (focus === "return") {
           focusNode(target);
@@ -504,7 +495,6 @@ export function MenuRoot({
       getPress,
       trackPress,
       clearPress,
-      onArrowOut,
     }),
     [
       dir,
@@ -517,7 +507,6 @@ export function MenuRoot({
       getPress,
       trackPress,
       clearPress,
-      onArrowOut,
     ],
   );
 
@@ -863,7 +852,6 @@ function MenuContentInner({
         focusNode(ctx.trigger);
         return;
       }
-      if (root.onArrowOut?.(event.key === openKey ? 1 : -1)) event.preventDefault();
       return;
     }
 

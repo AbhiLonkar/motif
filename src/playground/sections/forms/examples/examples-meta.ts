@@ -23,7 +23,7 @@ export const examplesMeta = {
     example(
       "checkout",
       "Checkout",
-      "Contact, address with async regions, shipping radio cards, masked card number, async promo code, server errors mapped to fields.",
+      "Contact, address with async regions, shipping radio cards, card number, async promo code, server errors mapped to fields.",
       "examples/CheckoutExample.tsx",
     ),
     example(

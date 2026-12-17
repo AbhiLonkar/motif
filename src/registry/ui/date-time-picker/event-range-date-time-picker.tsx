@@ -15,17 +15,6 @@ import {
   toPlainDateTime,
   type PlainDateTime,
 } from "@/lib/datetime";
-import {
-  toEpochMs,
-  toRFC9557,
-  zonedFrom,
-  type ZonedDateTime,
-} from "@/lib/timezone";
-import {
-  isZonedValue,
-  readingOf,
-  type DateTimeValue,
-} from "./date-time-picker";
 
 /**
  * A start and an end, as an event has.
@@ -38,14 +27,12 @@ import {
  *    a negative-length event on every single reschedule, which the user then has to fix by hand.
  *    Editing the **end** does not move the start: that is the user saying how long it runs.
  * 2. **The all-day toggle changes the semantics, not just the display.** An all-day event is a date
- *    range, not a 00:00-23:59 time range: it is "the 8th and the 9th", which is true in every zone,
- *    where "00:00 to 23:59:59 New York" is a different span from "00:00 to 23:59:59 Tokyo". So
- *    toggling it switches the submitted value from date-times to plain ISO dates.
+ *    range, not a 00:00-23:59 time range: it is "the 8th and the 9th", not a span of clock
+ *    readings. So toggling it switches the submitted value from date-times to plain ISO dates.
  *
- * The duration is measured with `differenceInMsDateTime` on the **wall clocks** and re-applied with
- * `addDateTime`, so a one-hour meeting stays one hour on the clock face. In zoned mode the result is
- * then re-resolved against the zone, which is what makes a 10:00-11:00 meeting that is dragged onto
- * a spring-forward morning report its gap rather than quietly becoming zero minutes long.
+ * Both ends are `PlainDateTime` wall clocks, like DateTimePicker's value. The duration is measured
+ * with `differenceInMsDateTime` on the wall clocks and re-applied with `addDateTime`, so a one-hour
+ * event stays one hour on the clock face.
  */
 
 /* -------------------------------------------------------------------------------------------------
@@ -53,8 +40,8 @@ import {
  * -----------------------------------------------------------------------------------------------*/
 
 export interface DateTimeRange {
-  start: DateTimeValue | null;
-  end: DateTimeValue | null;
+  start: PlainDateTime | null;
+  end: PlainDateTime | null;
 }
 
 export const EMPTY_DATE_TIME_RANGE: DateTimeRange = { start: null, end: null };
@@ -87,8 +74,6 @@ export interface UseEventRangeOptions {
   value?: EventRangeValue;
   defaultValue?: EventRangeValue;
   onValueChange?: (value: EventRangeValue) => void;
-  /** Zoned mode: the zone both ends live in. Omit for wall-clock events. */
-  timeZone?: string;
   /** The length a fresh event gets when only a start is chosen, in ms. Default 1 hour. */
   defaultDurationMs?: number;
   /** Keep the duration when the start moves. Default true — see the file header. */
@@ -99,8 +84,8 @@ export interface EventRangeState {
   value: EventRangeValue;
   allDay: boolean;
   setAllDay: (allDay: boolean) => void;
-  setStart: (start: DateTimeValue | null) => void;
-  setEnd: (end: DateTimeValue | null) => void;
+  setStart: (start: PlainDateTime | null) => void;
+  setEnd: (end: PlainDateTime | null) => void;
   setAllDayStart: (date: PlainDate | null) => void;
   setAllDayEnd: (date: PlainDate | null) => void;
   /** Milliseconds from start to end, or null while either end is missing. */
@@ -121,7 +106,6 @@ export function useEventRange({
   value: valueProp,
   defaultValue,
   onValueChange,
-  timeZone,
   defaultDurationMs = MS_PER_HOUR,
   keepDuration = true,
 }: UseEventRangeOptions = {}): EventRangeState {
@@ -131,21 +115,11 @@ export function useEventRange({
     onChange: onValueChange,
   });
 
-  /** Builds a value in whichever mode from a wall-clock reading. */
-  const build = React.useCallback(
-    (reading: PlainDateTime | null): DateTimeValue | null => {
-      if (reading === null) return null;
-      if (timeZone === undefined) return reading;
-      return zonedFrom(reading, timeZone).value;
-    },
-    [timeZone],
-  );
-
   const setStart = React.useCallback(
-    (start: DateTimeValue | null) => {
-      const previousStart = readingOf(value.range.start);
-      const previousEnd = readingOf(value.range.end);
-      const nextStart = readingOf(start);
+    (start: PlainDateTime | null) => {
+      const previousStart = value.range.start;
+      const previousEnd = value.range.end;
+      const nextStart = start;
 
       if (nextStart === null) {
         setValue({ ...value, range: { start: null, end: value.range.end } });
@@ -165,16 +139,15 @@ export function useEventRange({
         return;
       }
 
-      // Wall-clock arithmetic, then re-resolved against the zone: a 1-hour meeting stays 1 hour on
-      // the clock face, and if the new end lands in a gap the zone engine reports it.
-      const end = build(addDateTime(nextStart, duration));
+      // Wall-clock arithmetic: a 1-hour event stays 1 hour on the clock face.
+      const end = addDateTime(nextStart, duration);
       setValue({ ...value, range: { start, end } });
     },
-    [value, setValue, keepDuration, defaultDurationMs, build],
+    [value, setValue, keepDuration, defaultDurationMs],
   );
 
   const setEnd = React.useCallback(
-    (end: DateTimeValue | null) => {
+    (end: PlainDateTime | null) => {
       // Editing the end never moves the start: the user is saying how long it runs.
       setValue({ ...value, range: { start: value.range.start, end } });
     },
@@ -185,8 +158,7 @@ export function useEventRange({
     (allDay: boolean) => {
       if (allDay === value.allDay) return;
       if (allDay) {
-        const start = readingOf(value.range.start);
-        const end = readingOf(value.range.end);
+        const { start, end } = value.range;
         setValue({
           ...value,
           allDay: true,
@@ -204,12 +176,12 @@ export function useEventRange({
         ...value,
         allDay: false,
         range: {
-          start: value.dates.start ? build(toPlainDateTime(value.dates.start, nine)) : null,
-          end: value.dates.end ? build(toPlainDateTime(value.dates.end, ten)) : null,
+          start: value.dates.start ? toPlainDateTime(value.dates.start, nine) : null,
+          end: value.dates.end ? toPlainDateTime(value.dates.end, ten) : null,
         },
       });
     },
-    [value, setValue, build],
+    [value, setValue],
   );
 
   const setAllDayStart = React.useCallback(
@@ -241,8 +213,8 @@ export function useEventRange({
     [value, setValue],
   );
 
-  const startReading = readingOf(value.range.start);
-  const endReading = readingOf(value.range.end);
+  const startReading = value.range.start;
+  const endReading = value.range.end;
 
   const durationMs = React.useMemo(() => {
     if (value.allDay) {
@@ -251,13 +223,7 @@ export function useEventRange({
       // An all-day event covering 8-9 December is two days, not one: both days are included.
       return (dayDistance(start, end) + 1) * 24 * MS_PER_HOUR;
     }
-    if (!value.range.start || !value.range.end) return null;
-    // In zoned mode the duration is the EXACT elapsed time between the two instants, which is what
-    // a calendar means by a 1-hour meeting that spans a clock change. In plain mode there is no
-    // instant, so it is the wall-clock difference.
-    if (isZonedValue(value.range.start) && isZonedValue(value.range.end)) {
-      return toEpochMs(value.range.end) - toEpochMs(value.range.start);
-    }
+    // Wall clocks have no instant, so the duration is the wall-clock difference.
     if (!startReading || !endReading) return null;
     return differenceInMsDateTime(startReading, endReading);
   }, [value, startReading, endReading]);
@@ -381,7 +347,7 @@ export type EventRangeSummaryProps = Omit<React.ComponentProps<"p">, "children">
  * "1 hr 30 min", or the error when the range is backwards.
  *
  * The error is `role="alert"`: an end before its start is a state the user must fix before the
- * event can be saved, which is a different urgency from the polite DST notice.
+ * event can be saved, which is a different urgency from a duration readout.
  */
 export function EventRangeSummary({
   state,
@@ -429,9 +395,9 @@ export interface EventRangeFields {
 /**
  * The three strings a form submits for an event.
  *
- * All-day submits plain ISO **dates**, timed submits ISO date-times (plain mode) or RFC 9557
- * (zoned mode) — the shape follows the semantics, so a backend can tell an all-day event from a
- * midnight-to-midnight one, which it otherwise could not.
+ * All-day submits plain ISO **dates**, timed submits ISO date-times — the shape follows the
+ * semantics, so a backend can tell an all-day event from a midnight-to-midnight one, which it
+ * otherwise could not.
  */
 export function toEventRangeFields(value: EventRangeValue): EventRangeFields {
   if (value.allDay) {
@@ -441,12 +407,8 @@ export function toEventRangeFields(value: EventRangeValue): EventRangeFields {
       allDay: "true",
     };
   }
-  const write = (entry: DateTimeValue | null) => {
-    if (!entry) return "";
-    return isZonedValue(entry)
-      ? toRFC9557(entry)
-      : toISODateTime(entry, { precision: "minute" });
-  };
+  const write = (entry: PlainDateTime | null) =>
+    entry ? toISODateTime(entry, { precision: "minute" }) : "";
   return {
     start: write(value.range.start),
     end: write(value.range.end),
@@ -497,4 +459,4 @@ export function EventRangeInputs({ state, name, form, disabled }: EventRangeInpu
 
 /** Midnight, re-exported so a consumer building their own all-day conversion matches ours. */
 export { MIDNIGHT as EVENT_RANGE_MIDNIGHT };
-export type { DateTimeValue, PlainDateTime, ZonedDateTime };
+export type { PlainDateTime };

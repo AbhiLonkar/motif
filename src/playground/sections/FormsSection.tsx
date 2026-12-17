@@ -47,7 +47,7 @@ import { Switch } from "@/playground/components/Switch";
 import { usePlaygroundSettings } from "@/playground/lib/settings";
 import { BASE_LATENCY_MS, SLOW_NETWORK_MS } from "@/playground/lib/mock";
 import { PasswordDemo, SearchDemo, TextareaDemo, VariantsDemo } from "./forms/TextInputsDemos";
-import { MaskedDemo, NumberDemo, OTPDemo, TagsDemo } from "./forms/SpecialInputsDemos";
+import { NumberDemo, OTPDemo, TagsDemo } from "./forms/SpecialInputsDemos";
 import {
   AnimatedRadioDemo,
   CheckboxCardDemo,
@@ -611,7 +611,7 @@ export function FormsSection() {
         <ul className="mt-1 list-inside list-disc space-y-1">
           <li>
             IME: switch your OS keyboard to Japanese (Romaji→Kana) or Chinese Pinyin, then type into
-            Search, Number, OTP, Tags and Masked inputs. Nothing should be filtered, formatted or
+            Search, Number, OTP and Tags inputs. Nothing should be filtered, formatted or
             submitted until you confirm the composition (Enter / Space).
           </li>
           <li>Autofill in dark mode: fields keep the theme colours (no yellow / blue boxes).</li>
@@ -626,7 +626,6 @@ export function FormsSection() {
       <NumberDemo />
       <OTPDemo />
       <TagsDemo />
-      <MaskedDemo />
       <VariantsDemo />
       <CheckboxDemo />
       <DrawCheckboxDemo />

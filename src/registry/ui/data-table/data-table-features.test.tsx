@@ -14,10 +14,7 @@ import {
   useDataTableColumnControls,
 } from "./data-table-column-controls";
 import { readVersioned, sanitizeColumnState, writeVersioned, type StorageLike } from "./data-table-persistence";
-import { aggregateValues, useDataTableGrouping } from "./data-table-grouping";
-import { expanderColumn, useDataTableExpansion, useLazyTreeChildren } from "./data-table-expansion";
 import { DataTableCardControls, getCardFieldLayout, useDataTableCards } from "./data-table-cards";
-import { useDataTableEditing, type DataTableCellEdit } from "./data-table-editing";
 import type { Table } from "@tanstack/react-table";
 
 interface Order {
@@ -45,16 +42,14 @@ const orderColumns = [
     accessor: (row) => row.status,
     order: ["open", "paid", "refunded"],
     render: (value) => <span>{value}</span>,
-    aggregation: "count",
   }),
   currencyColumn<Order>({
     id: "total",
     header: "Total",
     accessor: (row) => row.total,
     currency: "USD",
-    aggregation: "sum",
   }),
-  numberColumn<Order>({ id: "items", header: "Items", accessor: (row) => row.items, aggregation: "avg" }),
+  numberColumn<Order>({ id: "items", header: "Items", accessor: (row) => row.items }),
 ];
 
 type HarnessProps = {
@@ -231,7 +226,7 @@ describe("column controls", () => {
       );
     }
     function ControlsSized({ table }: { table: Table<Order> }) {
-      const controls = useDataTableColumnControls(table, { groupable: true });
+      const controls = useDataTableColumnControls(table);
       return <DataTable table={table} caption="Orders" features={[controls]} />;
     }
     render(<Probe />);
@@ -331,228 +326,6 @@ describe("persistence", () => {
 });
 
 /* -------------------------------------------------------------------------------------------------
- * Grouping
- * -----------------------------------------------------------------------------------------------*/
-
-describe("aggregateValues", () => {
-  it("covers every built-in kind and skips empty values", () => {
-    const values = [3, null, 1, undefined, 2, ""];
-    expect(aggregateValues("sum", values)).toBe(6);
-    expect(aggregateValues("avg", values)).toBe(2);
-    expect(aggregateValues("min", values)).toBe(1);
-    expect(aggregateValues("max", values)).toBe(3);
-    expect(aggregateValues("count", values)).toBe(6);
-    expect(aggregateValues("uniqueCount", ["a", "b", "a", null])).toBe(2);
-    expect(aggregateValues("sum", [])).toBeUndefined();
-    expect(aggregateValues((list) => list.length * 10, [1, 2])).toBe(20);
-    expect(aggregateValues("max", ["2026-01-02", "2026-03-01", "2025-12-31"])).toBe("2026-03-01");
-  });
-});
-
-describe("grouping", () => {
-  function GroupHarness({ totals = false, scope }: { totals?: boolean; scope?: "filtered" | "page" }) {
-    const { table } = useDataTable<Order>({
-      data: ORDERS,
-      columns: orderColumns,
-      getRowId: (row) => row.id,
-      locale: "en-US",
-      enableGrouping: true,
-      defaultGrouping: ["region"],
-      pageSize: 50,
-    });
-    const grouping = useDataTableGrouping(table, { totals, totalsScope: scope });
-    return <DataTable table={table} caption="Orders" features={[grouping]} />;
-  }
-
-  it("renders group rows with value, count and formatted aggregates", () => {
-    render(<GroupHarness />);
-    const toggle = screen.getByRole("button", { name: "Region: North, 2 rows" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    const row = must(toggle.closest("tr"));
-    // Sum of totals formatted as currency, average of items as a number.
-    expect(within(row).getByText("$160.00")).toBeInTheDocument();
-    expect(within(row).getByText("3")).toBeInTheDocument();
-    // Count aggregation is a plain number, never formatted as the column's type.
-    expect(within(row).getAllByText("2").length).toBeGreaterThan(0);
-  });
-
-  it("expands a group to show its rows", async () => {
-    const user = userEvent.setup();
-    render(<GroupHarness />);
-    expect(screen.queryByText("Ada")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Region: North, 2 rows" }));
-    expect(screen.getByRole("button", { name: "Region: North, 2 rows" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Ada")).toBeInTheDocument();
-    expect(screen.getByText("Cy")).toBeInTheDocument();
-  });
-
-  it("draws footer totals over the filtered rows", () => {
-    render(<GroupHarness totals />);
-    const totalsRow = must(document.querySelector('[data-slot="data-table-totals-row"]'));
-    expect(within(totalsRow as HTMLElement).getByText("Total")).toBeInTheDocument();
-    expect(within(totalsRow as HTMLElement).getByText("$300.00")).toBeInTheDocument();
-    expect(within(totalsRow as HTMLElement).getByText("2.5")).toBeInTheDocument();
-  });
-
-  it("has no axe violations", async () => {
-    const { container } = render(<GroupHarness totals />);
-    await expectNoAxeViolations(container);
-  });
-});
-
-/* -------------------------------------------------------------------------------------------------
- * Expansion
- * -----------------------------------------------------------------------------------------------*/
-
-const detailColumns = [expanderColumn<Order>(), ...orderColumns];
-
-describe("expansion", () => {
-  function DetailHarness({
-    loadDetail,
-    single,
-  }: {
-    loadDetail?: (row: Order, ctx: { signal: AbortSignal }) => Promise<string>;
-    single?: boolean;
-  }) {
-    const { table } = useDataTable<Order>({
-      data: ORDERS,
-      columns: detailColumns,
-      getRowId: (row) => row.id,
-      getRowLabel: (row) => row.customer,
-      getRowCanExpand: () => true,
-    });
-    const expansion = useDataTableExpansion<Order, string>(table, {
-      loadDetail,
-      single,
-      expandAllButton: true,
-      renderDetail: (row, { data }) => <p>Detail for {row.customer}{data ? `: ${data}` : ""}</p>,
-    });
-    return <DataTable table={table} caption="Orders" features={[expansion]} />;
-  }
-
-  it("names the expander by what it opens and links it to the detail region", async () => {
-    const user = userEvent.setup();
-    render(<DetailHarness />);
-    const button = screen.getByRole("button", { name: "Show details for Ada" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).not.toHaveAttribute("aria-controls");
-    await user.click(button);
-    const open = screen.getByRole("button", { name: "Hide details for Ada" });
-    expect(open).toHaveAttribute("aria-expanded", "true");
-    const region = must(document.getElementById(must(open.getAttribute("aria-controls"))));
-    expect(region).toHaveAttribute("role", "region");
-    expect(region).toHaveTextContent("Detail for Ada");
-  });
-
-  it("loads details lazily with a skeleton, an error + retry, and a cache", async () => {
-    const user = userEvent.setup();
-    const loadDetail = vi
-      .fn<(row: Order, ctx: { signal: AbortSignal }) => Promise<string>>()
-      .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValue("3 shipments");
-    render(<DetailHarness loadDetail={loadDetail} />);
-    await user.click(screen.getByRole("button", { name: "Show details for Ada" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load the details.");
-    await user.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Detail for Ada: 3 shipments")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Hide details for Ada" }));
-    await user.click(screen.getByRole("button", { name: "Show details for Ada" }));
-    expect(loadDetail).toHaveBeenCalledTimes(2);
-  });
-
-  it("single mode keeps one row open", async () => {
-    const user = userEvent.setup();
-    render(<DetailHarness single />);
-    await user.click(screen.getByRole("button", { name: "Show details for Ada" }));
-    await user.click(screen.getByRole("button", { name: "Show details for Bo" }));
-    expect(screen.getByRole("button", { name: "Show details for Ada" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Hide details for Bo" })).toBeInTheDocument();
-  });
-
-  it("expand all / collapse all", async () => {
-    const user = userEvent.setup();
-    render(<DetailHarness />);
-    await user.click(screen.getByRole("button", { name: "Expand all rows" }));
-    expect(screen.getAllByRole("button", { name: /^Hide details/ })).toHaveLength(4);
-    await user.click(screen.getByRole("button", { name: "Collapse all rows" }));
-    expect(screen.getAllByRole("button", { name: /^Show details/ })).toHaveLength(4);
-  });
-
-  it("keeps zebra parity with a hidden filler row after each detail row", async () => {
-    const user = userEvent.setup();
-    render(<DetailHarness />);
-    await user.click(screen.getByRole("button", { name: "Show details for Ada" }));
-    const detail = must(document.querySelector('[data-slot="data-table-detail-row"]'));
-    expect(detail.nextElementSibling).toHaveAttribute("data-slot", "data-table-parity-row");
-  });
-
-  it("has no axe violations when expanded", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<DetailHarness />);
-    await user.click(screen.getByRole("button", { name: "Show details for Ada" }));
-    await expectNoAxeViolations(container);
-  });
-
-  interface Node {
-    id: string;
-    name: string;
-    size: number;
-    children?: Node[];
-    lazy?: boolean;
-  }
-  const TREE: Node[] = [
-    { id: "a", name: "src", size: 3, children: [{ id: "a1", name: "index.ts", size: 1 }, { id: "a2", name: "app.ts", size: 2 }] },
-    { id: "b", name: "docs", size: 0, lazy: true },
-  ];
-  const treeColumns = [
-    selectionColumn<Node>(),
-    textColumn<Node>({ id: "name", header: "Name", accessor: (row) => row.name }),
-    numberColumn<Node>({ id: "size", header: "Size", accessor: (row) => row.size }),
-  ];
-
-  function TreeHarness({ loadChildren }: { loadChildren: (row: Node) => Promise<Node[]> }) {
-    const lazy = useLazyTreeChildren<Node>({
-      data: TREE,
-      loadChildren,
-      getRowId: (row) => row.id,
-      getChildren: (row) => row.children,
-      hasChildren: (row) => Boolean(row.children?.length || row.lazy),
-    });
-    const { table } = useDataTable<Node>({
-      data: lazy.data,
-      columns: treeColumns,
-      getRowId: (row) => row.id,
-      getRowLabel: (row) => row.name,
-      getSubRows: lazy.getSubRows,
-      getRowCanExpand: lazy.getRowCanExpand,
-    });
-    const expansion = useDataTableExpansion(table, { lazyChildren: lazy });
-    return <DataTable table={table} caption="Files" features={[expansion]} />;
-  }
-
-  it("indents tree rows, loads lazy children, and propagates selection", async () => {
-    const user = userEvent.setup();
-    let resolve: (nodes: Node[]) => void = () => undefined;
-    const loadChildren = vi.fn(() => new Promise<Node[]>((r) => (resolve = r)));
-    render(<TreeHarness loadChildren={loadChildren} />);
-    await user.click(screen.getByRole("button", { name: "Expand src" }));
-    const child = screen.getByText("index.ts");
-    expect(must(child.closest('[data-slot="data-table-tree-cell"]'))).toHaveStyle({
-      paddingInlineStart: "calc(var(--data-table-indent, 20px) * 1)",
-    });
-    // Selecting the parent selects its children; one child makes the parent mixed.
-    await user.click(screen.getByRole("checkbox", { name: "Select index.ts" }));
-    expect((screen.getByRole("checkbox", { name: "Select src" }) as HTMLInputElement).indeterminate).toBe(true);
-
-    await user.click(screen.getByRole("button", { name: "Expand docs" }));
-    expect(loadChildren).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Collapse docs" })).toHaveAttribute("aria-busy", "true");
-    await act(async () => resolve([{ id: "b1", name: "readme.md", size: 1 }]));
-    expect(await screen.findByText("readme.md")).toBeInTheDocument();
-  });
-});
-
-/* -------------------------------------------------------------------------------------------------
  * Cards
  * -----------------------------------------------------------------------------------------------*/
 
@@ -644,61 +417,6 @@ describe("card layout", () => {
   it("has no axe violations", async () => {
     const { container } = render(<CardHarness />);
     await expectNoAxeViolations(container);
-  });
-
-  it("edits a card in a sheet with the grid's validation, then commits through the controller", async () => {
-    const user = userEvent.setup();
-    const onCellEdit = vi.fn<(edit: DataTableCellEdit<Order>) => Promise<void>>(async () => undefined);
-    const editColumns = [
-      textColumn<Order>({
-        id: "customer",
-        header: "Customer",
-        accessor: (row) => row.customer,
-        mobile: "title",
-        editor: { type: "text" },
-        validate: (value) => (String(value ?? "").trim() ? undefined : "Name is required"),
-      }),
-      textColumn<Order>({ id: "region", header: "Region", accessor: (row) => row.region, mobile: "subtitle" }),
-    ];
-    function EditHarness() {
-      const editing = useDataTableEditing<Order>({
-        data: ORDERS,
-        columns: editColumns,
-        getRowId: (row) => row.id,
-        onCellEdit,
-      });
-      const { table } = useDataTable<Order>({
-        data: editing.data,
-        columns: editColumns,
-        getRowId: (row) => row.id,
-        getRowLabel: (row) => row.customer,
-      });
-      const cards = useDataTableCards(table, { force: true, editing });
-      return <DataTable table={table} caption="Orders" features={[cards]} />;
-    }
-    render(<EditHarness />);
-    const card = must(screen.getByRole("heading", { name: "Ada" }).closest("li"));
-    await user.click(within(card).getByRole("button", { name: "Edit Ada" }));
-    const dialog = await screen.findByRole("dialog", { name: "Edit Ada" });
-    const field = within(dialog).getByRole("textbox", { name: "Customer" });
-
-    // Invalid: the sheet stays open, the error is linked to the field, and nothing is saved.
-    await user.clear(field);
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(await within(dialog).findByText("Name is required")).toBeInTheDocument();
-    expect(field).toHaveAttribute("aria-invalid", "true");
-    await waitFor(() => expect(field).toHaveFocus());
-    expect(onCellEdit).not.toHaveBeenCalled();
-
-    // Valid: committed through the same controller as a grid edit, and the sheet closes.
-    await user.type(field, "Ada L");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(onCellEdit).toHaveBeenCalledTimes(1);
-    expect(onCellEdit).toHaveBeenCalledWith(
-      expect.objectContaining({ rowId: "o1", columnId: "customer", value: "Ada L" }),
-    );
-    expect(screen.getByRole("heading", { name: "Ada L" })).toBeInTheDocument();
   });
 
   it("opens filters in a modal sheet", async () => {

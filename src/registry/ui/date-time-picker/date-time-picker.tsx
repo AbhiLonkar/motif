@@ -24,24 +24,7 @@ import {
   type PlainDateTime,
   type PlainTime,
 } from "@/lib/datetime";
-import {
-  formatOffset,
-  fromInstant,
-  generateDaySlots,
-  getLocalTimeZone,
-  getOffset,
-  getTimeZoneName,
-  parseRFC9557,
-  toEpochMs,
-  toRFC9557,
-  toUTCISOString,
-  withTimeZone,
-  zonedFrom,
-  type DaySlot,
-  type Disambiguation,
-  type ToInstantResult,
-  type ZonedDateTime,
-} from "@/lib/timezone";
+import { fromInstant, getLocalTimeZone } from "@/lib/timezone";
 import { formatTime, getHourCycle, type HourCycle } from "@/lib/time-locale";
 import {
   EMPTY_EDITOR,
@@ -88,47 +71,18 @@ import {
 } from "@/lib/date-picker-core";
 
 /**
- * A date **and** a time, with the DST problem taken seriously.
+ * A date **and** a time, as a wall-clock reading.
  *
- * ## The central design decision: plain or zoned
+ * ## The value is a `PlainDateTime`
  *
- * There is no single right answer, so the component takes the one the consumer states, and states
- * it through the presence of one prop:
+ * The value is a **wall clock** — "9am on the 8th", whatever 9am is where the reader is — with no
+ * zone and no offset. That is the right shape for a reminder, a local alarm or a store's opening
+ * hour. A wall clock is never ambiguous, so there is no DST gap or overlap to resolve here, and
+ * the time list is a straight walk of the clock face.
  *
- * | `timeZone`  | Value type      | Means                        | Example                       |
- * | ----------- | --------------- | ---------------------------- | ----------------------------- |
- * | not set     | `PlainDateTime` | a **wall clock**             | "remind me at 9am", a local   |
- * |             |                 | — whatever 9am is where      | alarm, a store's opening hour |
- * |             |                 | the reader is                |                               |
- * | set         | `ZonedDateTime` | an **exact instant**         | a meeting, a deadline, a      |
- * |             |                 | — one moment, everywhere     | flight, a log cut-off         |
- *
- * Collapsing the two is the bug that puts a 9am meeting at 4am. A "reminder" picker that silently
- * produced an instant would fire an hour early after a clock change; a "meeting" picker that
- * produced a wall clock would show attendees in Berlin a different meeting from the one in New
- * York. So the two modes are genuinely different value types, and the field, the panel, the hidden
- * inputs and the DST handling all follow from which one is in play.
- *
- * ## DST: the hard requirement
- *
- * **A gap or an overlap must never silently produce a wrong time.** `@/lib/timezone` detects both
- * and reports them in `ToInstantResult`; this component's job is to *show* what happened:
- *
- * - **Gap** (02:30 on 8 March 2026 in New York does not exist, clocks jump 02:00 → 03:00). The
- *   `disambiguation` mode resolves it — `"compatible"`, the default, moves forward — and an inline
- *   **polite notice** names the reading that was asked for, why it does not exist, and the reading
- *   that was used. The user is never left with a confirmation for a time they did not pick.
- * - **Overlap** (01:30 on 1 November 2026 happens twice, an hour apart). The earlier instant is
- *   taken by default, and an inline **choice** offers both, each labelled with its own abbreviation
- *   and offset — "1:30 AM EDT (UTC−04:00)" versus "1:30 AM EST (UTC−05:00)" — because those are two
- *   different real moments and only the user knows which one they meant.
- * - **`disambiguation: "reject"`** refuses to guess: the value stays `null` and a **validation
- *   error** is shown instead of a notice.
- *
- * The time list on a transition day comes from `generateDaySlots`, which generates from real
- * instants, so the skipped hour is simply absent from the list and the repeated hour appears twice
- * with its offset beside each. Stepping a clock face instead would offer a time that cannot be
- * booked and hide one that can.
+ * Something that happens at one exact moment for people in several places (a meeting, a deadline)
+ * is an instant, not a reading: build that from `@/lib/timezone` (`zonedFrom`, `toInstant`), which
+ * reports gaps and overlaps rather than guessing.
  *
  * ## Composition
  *
@@ -174,23 +128,10 @@ export interface DateTimePickerMessages {
   minutePlaceholder: string;
   secondPlaceholder: string;
   dayPeriodPlaceholder: string;
-  /** The secondary line under the field, when the viewer's zone differs. */
-  localPreview: (time: string) => string;
-  /** The gap notice: "2:30 AM doesn't exist on 8 Mar 2026 in New York … Using 3:30 AM." */
-  gapNotice: (asked: string, date: string, zone: string, used: string) => string;
-  /** The overlap prompt. */
-  overlapPrompt: (time: string) => string;
-  /** One overlap choice: "1:30 AM EDT (UTC−04:00)". */
-  overlapOption: (time: string, abbreviation: string, offset: string) => string;
-  /** `disambiguation: "reject"` on a gap / overlap. */
-  gapError: (asked: string, zone: string) => string;
-  overlapError: (asked: string, zone: string) => string;
   /** Range validation. */
   beforeMin: (min: string) => string;
   afterMax: (max: string) => string;
   unavailable: string;
-  /** Repeated slots in a fall-back time list. */
-  repeatedSlot: (time: string, abbreviation: string) => string;
 }
 
 export const DEFAULT_DATE_TIME_PICKER_MESSAGES: DateTimePickerMessages = {
@@ -221,49 +162,10 @@ export const DEFAULT_DATE_TIME_PICKER_MESSAGES: DateTimePickerMessages = {
   minutePlaceholder: "--",
   secondPlaceholder: "--",
   dayPeriodPlaceholder: "--",
-  localPreview: (time) => `${time} your time`,
-  gapNotice: (asked, date, zone, used) =>
-    `${asked} doesn't exist on ${date} in ${zone} because clocks move forward. Using ${used}.`,
-  overlapPrompt: (time) => `${time} happens twice. Which one?`,
-  overlapOption: (time, abbreviation, offset) => `${time} ${abbreviation} (${offset})`,
-  gapError: (asked, zone) => `${asked} does not exist in ${zone}.`,
-  overlapError: (asked, zone) => `${asked} is ambiguous in ${zone}; pick one of the two.`,
   beforeMin: (min) => `Must be ${min} or later.`,
   afterMax: (max) => `Must be ${max} or earlier.`,
   unavailable: "That time is not available.",
-  repeatedSlot: (time, abbreviation) => `${time} (${abbreviation})`,
 };
-
-/* -------------------------------------------------------------------------------------------------
- * Value helpers
- * -----------------------------------------------------------------------------------------------*/
-
-/** The value type depends on the mode: wall clock without a zone, instant with one. */
-export type DateTimeValue = PlainDateTime | ZonedDateTime;
-
-/** True for the zoned shape. The two records are told apart by their fields, not by a tag. */
-export function isZonedValue(value: DateTimeValue | null | undefined): value is ZonedDateTime {
-  return !!value && typeof value === "object" && "timeZone" in value && "dateTime" in value;
-}
-
-/** The wall-clock reading a value shows, in whichever mode. */
-export function readingOf(value: DateTimeValue | null | undefined): PlainDateTime | null {
-  if (!value) return null;
-  return isZonedValue(value) ? value.dateTime : value;
-}
-
-/**
- * What a change produced, including anything the zone engine had to resolve.
- *
- * This is the type the whole DST story hangs on: every path that turns a wall-clock reading into a
- * value returns one of these, so the notice, the choice and the error are all driven by the same
- * record rather than by three separate ad-hoc checks.
- */
-export interface DateTimeResolution {
-  value: DateTimeValue | null;
-  /** `null` in plain mode: a wall clock is never ambiguous. */
-  result: ToInstantResult | null;
-}
 
 /* -------------------------------------------------------------------------------------------------
  * Context
@@ -278,18 +180,16 @@ interface DateTimePickerContextValue {
   setOpen: (open: boolean) => void;
   dismiss: () => void;
   /** The committed value. */
-  value: DateTimeValue | null;
+  value: PlainDateTime | null;
   /** The draft while editing, else the value: what the field and panel show. */
-  displayValue: DateTimeValue | null;
-  /** The wall-clock reading of `displayValue`. */
+  displayValue: PlainDateTime | null;
+  /** The same as `displayValue`: the wall-clock reading the field and panel show. */
   reading: PlainDateTime | null;
   setReading: (reading: PlainDateTime | null) => void;
   /** Keep the date, change the time (what a slot click does). */
   setTime: (time: PlainTime) => void;
   /** Keep the time, change the date (what a calendar click does). */
   setDate: (date: PlainDate) => void;
-  /** Commit one of the two instants of an overlap. */
-  chooseInstant: (epochMs: number) => void;
   clear: () => void;
   setNow: () => void;
   draft: boolean;
@@ -298,11 +198,6 @@ interface DateTimePickerContextValue {
   month: PlainDate;
   setMonth: (month: PlainDate) => void;
   today: PlainDate;
-  timeZone: string | undefined;
-  zoned: boolean;
-  disambiguation: Disambiguation;
-  /** The last resolution, which drives the notice / choice / error. */
-  resolution: ToInstantResult | null;
   validationError: string | null;
   locale: string | undefined;
   hourCycle: HourCycle;
@@ -314,8 +209,6 @@ interface DateTimePickerContextValue {
   isDateTimeUnavailable: ((value: PlainDateTime) => boolean) | undefined;
   disabled: boolean;
   readOnly: boolean;
-  /** Whether the viewer's-time line may render at all (zoned mode only). */
-  showLocalPreview: boolean;
   /** Per-part classes from the root, merged last on each part. */
   classNames: SlotClassNames<DateTimePickerSlot> | undefined;
   messages: DateTimePickerMessages;
@@ -341,29 +234,13 @@ export function useDateTimePicker(part = "useDateTimePicker") {
  * -----------------------------------------------------------------------------------------------*/
 
 export interface DateTimePickerProps {
-  value?: DateTimeValue | null;
-  defaultValue?: DateTimeValue | null;
-  onValueChange?: (value: DateTimeValue | null) => void;
-  /** Fires with the full resolution, including the gap / overlap report. */
-  onResolve?: (resolution: DateTimeResolution) => void;
+  value?: PlainDateTime | null;
+  defaultValue?: PlainDateTime | null;
+  onValueChange?: (value: PlainDateTime | null) => void;
 
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-
-  /**
-   * Setting this switches the value type to `ZonedDateTime` (an exact instant) and displays it in
-   * this zone. Leaving it unset keeps the value a `PlainDateTime` (a wall clock). See the file
-   * header: the two are not interchangeable.
-   */
-  timeZone?: string;
-  /** How a gap / overlap is resolved. Default Temporal's "compatible". */
-  disambiguation?: Disambiguation;
-  /**
-   * Show the viewer's own time under the field when their zone differs from `timeZone`.
-   * Default true in zoned mode; meaningless (and ignored) in plain mode.
-   */
-  showLocalPreview?: boolean;
 
   locale?: string;
   hourCycle?: HourCycle;
@@ -374,7 +251,7 @@ export interface DateTimePickerProps {
   /** Minutes between time slots. Default 30 at minute granularity, 60 at hour. */
   step?: number;
 
-  /** Bounds, expressed in `timeZone` (zoned mode) or as wall clocks (plain mode). */
+  /** Bounds, as wall clocks. */
   minDateTime?: PlainDateTime | null;
   maxDateTime?: PlainDateTime | null;
   isDateTimeUnavailable?: (value: PlainDateTime) => boolean;
@@ -389,17 +266,9 @@ export interface DateTimePickerProps {
   disabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
-  /**
-   * Submits the value in a hidden input: ISO plain ("2026-12-08T09:00") in plain mode, RFC 9557
-   * ("2026-12-08T09:00:00+05:30[Asia/Kolkata]") in zoned mode.
-   */
+  /** Submits the value in a hidden input as an ISO date-time ("2026-12-08T09:00"). */
   name?: string;
   form?: string;
-  /**
-   * A second hidden input, named `<name>-epoch` / `<name>-utc`, carrying the instant for backends
-   * that want one. Zoned mode only — a wall clock has no instant to submit.
-   */
-  alsoSubmit?: "epoch" | "utc" | false;
 
   messages?: Partial<DateTimePickerMessages>;
   className?: string;
@@ -407,26 +276,15 @@ export interface DateTimePickerProps {
   children?: React.ReactNode;
 }
 
-export type DateTimePickerSlot =
-  | "field"
-  | "trigger"
-  | "calendar"
-  | "times"
-  | "footer"
-  | "notice"
-  | "preview";
+export type DateTimePickerSlot = "field" | "trigger" | "calendar" | "times" | "footer";
 
 export function DateTimePicker({
   value: valueProp,
   defaultValue,
   onValueChange,
-  onResolve,
   open: openProp,
   defaultOpen,
   onOpenChange,
-  timeZone: timeZoneProp,
-  disambiguation = "compatible",
-  showLocalPreview = true,
   locale: localeProp,
   hourCycle: hourCycleProp,
   granularity = "minute",
@@ -444,7 +302,6 @@ export function DateTimePicker({
   required: requiredProp = false,
   name,
   form,
-  alsoSubmit = false,
   messages: messagesProp,
   className,
   classNames,
@@ -452,23 +309,6 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const localeConfig = useLocale();
   const locale = localeProp ?? localeConfig.locale;
-  /**
-   * **Deliberately NOT `prop ?? context ?? host`**, unlike `locale` and `hourCycle` above.
-   *
-   * Everywhere else in the library a LocaleProvider value is a formatting default, and falling
-   * back to it changes only how a value is displayed. Here the presence of `timeZone` is a MODE
-   * SWITCH: it decides whether this picker's value is a `PlainDateTime` (a wall clock) or a
-   * `ZonedDateTime` (an instant). Reading it from context would mean that wrapping a form in a
-   * provider — perhaps only to set `locale` — silently changes the TYPE this component hands to
-   * `onValueChange`, and a consumer narrowing with `isZonedValue` would start taking the other
-   * branch for reasons nowhere near the call site.
-   *
-   * Plain versus zoned is a modelling decision about the data, not a presentation default, so it
-   * is made explicitly at the call site or not at all. The host zone is still used further down
-   * for the things that genuinely are presentation (the "Now" reading, the local preview).
-   */
-  const timeZone = timeZoneProp ?? undefined;
-  const zoned = timeZone !== undefined;
   const messages = useMessages(DEFAULT_DATE_TIME_PICKER_MESSAGES, messagesProp);
   const baseId = React.useId();
   const resolvedPresentation = usePresentation(presentation);
@@ -478,14 +318,11 @@ export function DateTimePicker({
   const disabled = disabledProp || (field?.disabled ?? false);
   const readOnly = readOnlyProp || (field?.readOnly ?? false);
 
-  const [value, setValueState] = useControllableState<DateTimeValue | null>({
+  const [value, setValueState] = useControllableState<PlainDateTime | null>({
     value: valueProp,
     defaultValue: defaultValue ?? null,
     onChange: onValueChange,
   });
-
-  /** The last gap / overlap report, cleared whenever a clean value lands. */
-  const [resolution, setResolution] = React.useState<ToInstantResult | null>(null);
 
   const stepMs = React.useMemo(() => {
     if (typeof step === "number" && Number.isFinite(step) && step > 0) {
@@ -497,14 +334,12 @@ export function DateTimePicker({
   }, [step, granularity]);
 
   const monthAnchor = React.useCallback(
-    (current: DateTimeValue | null) => {
-      const read = readingOf(current);
-      return read ? toPlainDate(read) : startOfMonth(todayOf(timeZone));
-    },
-    [timeZone],
+    (current: PlainDateTime | null) =>
+      current ? toPlainDate(current) : startOfMonth(todayOf()),
+    [],
   );
 
-  const state = usePickerState<DateTimeValue | null>({
+  const state = usePickerState<PlainDateTime | null>({
     value,
     setValue: setValueState,
     open: openProp,
@@ -516,52 +351,20 @@ export function DateTimePicker({
     monthAnchor,
     minDate: minDateTime ? toPlainDate(minDateTime) : undefined,
     maxDate: maxDateTime ? toPlainDate(maxDateTime) : undefined,
-    timeZone,
   });
 
-  const reading = readingOf(state.displayValue);
+  const reading = state.displayValue;
 
   /**
-   * Turns a wall-clock reading into a value, in whichever mode, reporting what the zone engine had
-   * to do about it.
-   *
-   * This is the single funnel: the field, the calendar, the time list, the Now button and the
-   * overlap choice all come through here, so there is exactly one place where a gap or an overlap
-   * can be mishandled — and it reports rather than guesses.
+   * The single funnel: the field, the calendar, the time list and the Now button all commit
+   * through here.
    */
-  const resolve = React.useCallback(
-    (next: PlainDateTime | null): DateTimeResolution => {
-      if (next === null) return { value: null, result: null };
-      if (!zoned || timeZone === undefined) return { value: next, result: null };
-      const { value: zonedValue, result } = zonedFrom(next, timeZone, { disambiguation });
-      return { value: zonedValue, result };
-    },
-    [zoned, timeZone, disambiguation],
-  );
-
   const commit = React.useCallback(
     (next: PlainDateTime | null) => {
       if (readOnly || disabled) return;
-      const resolved = resolve(next);
-      // `reject` leaves the value null on purpose: the UI shows a validation error rather than a
-      // plausible-looking wrong time.
-      setResolution(resolved.result && resolved.result.ambiguity !== "none" ? resolved.result : null);
-      state.change(resolved.value);
-      onResolve?.(resolved);
-    },
-    [readOnly, disabled, resolve, state, onResolve],
-  );
-
-  /** Commits an exact instant, bypassing the wall clock — the only way to pin an overlap. */
-  const chooseInstant = React.useCallback(
-    (epochMs: number) => {
-      if (readOnly || disabled || timeZone === undefined) return;
-      const next = fromInstant(epochMs, timeZone);
-      setResolution(null);
       state.change(next);
-      onResolve?.({ value: next, result: null });
     },
-    [readOnly, disabled, timeZone, state, onResolve],
+    [readOnly, disabled, state],
   );
 
   const setReading = React.useCallback((next: PlainDateTime | null) => commit(next), [commit]);
@@ -569,10 +372,10 @@ export function DateTimePicker({
   const setTime = React.useCallback(
     (time: PlainTime) => {
       // Selecting a time KEEPS the chosen date; with no date yet, today's.
-      const base = reading ? toPlainDate(reading) : todayOf(timeZone);
+      const base = reading ? toPlainDate(reading) : todayOf();
       commit(toPlainDateTime(base, time));
     },
-    [reading, timeZone, commit],
+    [reading, commit],
   );
 
   const setDate = React.useCallback(
@@ -586,17 +389,10 @@ export function DateTimePicker({
   );
 
   const setNow = React.useCallback(() => {
-    const zone = timeZone ?? getLocalTimeZone();
-    const instant = Date.now();
-    if (zoned && timeZone !== undefined) {
-      chooseInstant(instant);
-      return;
-    }
-    commit(fromInstant(instant, zone).dateTime);
-  }, [timeZone, zoned, chooseInstant, commit]);
+    commit(fromInstant(Date.now(), getLocalTimeZone()).dateTime);
+  }, [commit]);
 
   const clear = React.useCallback(() => {
-    setResolution(null);
     state.change(null);
   }, [state]);
 
@@ -610,15 +406,6 @@ export function DateTimePicker({
   /* ---- validation ---- */
 
   const validationError = React.useMemo(() => {
-    if (resolution && disambiguation === "reject" && resolution.epochMs === null) {
-      const asked = resolution.dateTime
-        ? formatTime(toPlainTime(resolution.dateTime), { locale, hourCycle, granularity: timeGranularityOf(granularity) })
-        : "";
-      const zoneName = timeZone === undefined ? "" : zoneLabel(timeZone);
-      return resolution.ambiguity === "gap"
-        ? messages.gapError(asked, zoneName)
-        : messages.overlapError(asked, zoneName);
-    }
     if (!reading) return null;
     if (minDateTime && compareDateTime(reading, minDateTime) < 0) {
       return messages.beforeMin(formatFull(minDateTime, locale, hourCycle, granularity));
@@ -629,8 +416,6 @@ export function DateTimePicker({
     if (isDateTimeUnavailable?.(reading)) return messages.unavailable;
     return null;
   }, [
-    resolution,
-    disambiguation,
     reading,
     minDateTime,
     maxDateTime,
@@ -639,7 +424,6 @@ export function DateTimePicker({
     locale,
     hourCycle,
     granularity,
-    timeZone,
   ]);
 
   const context: DateTimePickerContextValue = {
@@ -657,7 +441,6 @@ export function DateTimePicker({
       if (closeOnSelect && !draft) state.setOpen(false);
     },
     setDate,
-    chooseInstant,
     clear,
     setNow,
     draft,
@@ -666,10 +449,6 @@ export function DateTimePicker({
     month: state.month,
     setMonth: state.setMonth,
     today: state.today,
-    timeZone,
-    zoned,
-    disambiguation,
-    resolution,
     validationError,
     locale,
     hourCycle,
@@ -681,7 +460,6 @@ export function DateTimePicker({
     isDateTimeUnavailable,
     disabled,
     readOnly,
-    showLocalPreview,
     classNames,
     messages,
     presentation: resolvedPresentation,
@@ -697,21 +475,14 @@ export function DateTimePicker({
 
   const primaryValue = React.useMemo(() => {
     if (!value) return "";
-    if (isZonedValue(value)) return toRFC9557(value);
     return toISODateTime(value, { precision: granularity === "second" ? "second" : "minute" });
   }, [value, granularity]);
-
-  const secondaryValue = React.useMemo(() => {
-    if (!value || !isZonedValue(value) || alsoSubmit === false) return null;
-    return alsoSubmit === "epoch" ? String(toEpochMs(value)) : toUTCISOString(value);
-  }, [value, alsoSubmit]);
 
   return (
     <DateTimePickerContext value={context}>
       <div
         data-slot="date-time-picker"
         data-state={state.open ? "open" : "closed"}
-        data-mode={zoned ? "zoned" : "plain"}
         data-disabled={dataAttr(disabled)}
         data-invalid={dataAttr(validationError !== null)}
         className={cn("relative flex w-full min-w-0 flex-col gap-1", className)}
@@ -719,43 +490,24 @@ export function DateTimePicker({
         <div className="flex w-full min-w-0 items-center gap-2">{children}</div>
 
         {name !== undefined && (
-          <>
-            <input
-              type="hidden"
-              data-slot="date-time-picker-input"
-              name={name}
-              form={form}
-              value={primaryValue}
-              disabled={disabled || undefined}
-              required={requiredProp || undefined}
-            />
-            {secondaryValue !== null && (
-              <input
-                type="hidden"
-                data-slot="date-time-picker-instant-input"
-                name={`${name}-${alsoSubmit === "epoch" ? "epoch" : "utc"}`}
-                form={form}
-                value={secondaryValue}
-                disabled={disabled || undefined}
-              />
-            )}
-          </>
+          <input
+            type="hidden"
+            data-slot="date-time-picker-input"
+            name={name}
+            form={form}
+            value={primaryValue}
+            disabled={disabled || undefined}
+            required={requiredProp || undefined}
+          />
         )}
       </div>
     </DateTimePickerContext>
   );
 }
 
-/** The initial month anchor before the engine computes the real zoned `today`. */
-function todayOf(timeZone: string | undefined): PlainDate {
-  const zone = timeZone ?? getLocalTimeZone();
-  return toPlainDate(fromInstant(Date.now(), zone).dateTime);
-}
-
-/** "New York" from "America/New_York" — what a human calls the zone in a sentence. */
-export function zoneLabel(timeZone: string): string {
-  const parts = timeZone.split("/");
-  return (parts[parts.length - 1] ?? timeZone).replace(/_/g, " ");
+/** The host's `today`, for the initial month anchor and a time picked before any date. */
+function todayOf(): PlainDate {
+  return toPlainDate(fromInstant(Date.now(), getLocalTimeZone()).dateTime);
 }
 
 function timeGranularityOf(granularity: DateTimeGranularity): "hour" | "minute" | "second" {
@@ -1469,7 +1221,6 @@ export interface DateTimePickerCalendarRenderProps {
   month: PlainDate;
   onMonthChange: (month: PlainDate) => void;
   locale: string | undefined;
-  timeZone: string | undefined;
   minDate: PlainDate | null | undefined;
   maxDate: PlainDate | null | undefined;
   readOnly: boolean;
@@ -1511,7 +1262,6 @@ export function DateTimePickerCalendar({ children, className }: DateTimePickerCa
         month: ctx.month,
         onMonthChange: ctx.setMonth,
         locale: ctx.locale,
-        timeZone: ctx.timeZone,
         minDate: ctx.minDateTime ? toPlainDate(ctx.minDateTime) : undefined,
         maxDate: ctx.maxDateTime ? toPlainDate(ctx.maxDateTime) : undefined,
         readOnly: ctx.readOnly,
@@ -1532,16 +1282,8 @@ export type DateTimePickerTimesProps = Omit<React.ComponentProps<"div">, "childr
 /**
  * The time pane: every slot of `step` on the chosen day, as a listbox.
  *
- * **In zoned mode the slots come from `generateDaySlots`**, which generates them from real
- * instants in the zone. That is the whole reason a DST day is correct here:
- *
- * - On 8 March 2026 in New York the 02:00-02:59 slots are **absent**, because those readings do not
- *   exist. A clock-stepping list would offer 2:30 and then book 1:30 or 3:30 behind the user's back.
- * - On 1 November 2026 the 01:00-01:59 slots appear **twice**, each labelled with its own
- *   abbreviation ("1:30 AM (EDT)" then "1:30 AM (EST)"), because they are two different instants an
- *   hour apart and a single "1:30 AM" row would silently pick one.
- *
- * In plain mode there is no zone and therefore no transition, so the slots are a plain clock walk.
+ * The value is a wall clock with no zone and therefore no transition, so the slots are a plain
+ * clock walk.
  */
 export function DateTimePickerTimes({ className, label, ...rest }: DateTimePickerTimesProps) {
   const ctx = useDateTimePicker("DateTimePickerTimes");
@@ -1552,12 +1294,8 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
   const date = ctx.reading ? toPlainDate(ctx.reading) : ctx.today;
 
   const slots = React.useMemo<TimeSlotRow[]>(() => {
-    if (ctx.zoned && ctx.timeZone !== undefined) {
-      return generateDaySlots(date, ctx.timeZone, ctx.stepMs).map((slot, index) =>
-        toRow(slot, index, ctx.timeZone as string),
-      );
-    }
-    // Plain mode: a straight walk of the clock face, which cannot skip or repeat.
+    // A straight walk of the clock face: a wall clock has no zone, so nothing is skipped or
+    // repeated.
     const out: TimeSlotRow[] = [];
     const perDay = Math.floor((24 * MS_PER_HOUR) / ctx.stepMs);
     for (let index = 0; index < perDay; index++) {
@@ -1570,24 +1308,13 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
           second: 0,
           millisecond: 0,
         },
-        epochMs: null,
-        repeated: false,
-        abbreviation: "",
-        offsetMinutes: 0,
       });
     }
     return out;
-  }, [ctx.zoned, ctx.timeZone, ctx.stepMs, date]);
+  }, [ctx.stepMs]);
 
   const selectedKey = React.useMemo(() => {
     if (!ctx.reading) return null;
-    if (ctx.zoned && isZonedValue(ctx.displayValue)) {
-      // In zoned mode the SELECTED slot is the one with the matching instant, not the matching
-      // clock reading: during an overlap two rows read "1:30 AM" and only one of them is the
-      // value. Comparing instants is what keeps the right row checked.
-      const instant = toEpochMs(ctx.displayValue);
-      return slots.find((slot) => slot.epochMs === instant)?.key ?? null;
-    }
     const time = toPlainTime(ctx.reading);
     return (
       slots.find(
@@ -1597,7 +1324,7 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
           slot.time.second === time.second,
       )?.key ?? null
     );
-  }, [ctx.reading, ctx.displayValue, ctx.zoned, slots]);
+  }, [ctx.reading, slots]);
 
   // Keep the selected slot in view when the pane appears: a 48-row list opened at midnight with the
   // value at 17:00 is otherwise a scroll hunt every time.
@@ -1647,11 +1374,6 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
           hourCycle: ctx.hourCycle,
           granularity,
         });
-        // Only the repeats carry their abbreviation: labelling every row would be noise, and the
-        // ambiguity is only real for the hour that happened twice.
-        const visibleText = slot.repeated
-          ? ctx.messages.repeatedSlot(text, slot.abbreviation)
-          : text;
 
         return (
           <button
@@ -1661,15 +1383,9 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
             id={`${baseId}-slot-${slot.key}`}
             data-slot="date-time-picker-time"
             data-state={selected ? "selected" : "unselected"}
-            data-repeated={dataAttr(slot.repeated)}
             aria-selected={selected}
             disabled={blocked || ctx.disabled || ctx.readOnly}
-            onClick={() => {
-              // An exact instant beats a wall clock whenever we have one: it pins which side of an
-              // overlap the user clicked, which `setTime` alone could not express.
-              if (slot.epochMs !== null) ctx.chooseInstant(slot.epochMs);
-              else ctx.setTime(slot.time);
-            }}
+            onClick={() => ctx.setTime(slot.time)}
             className={cn(
               "w-full shrink-0 rounded-md px-3 py-1.5 text-start text-sm tabular-nums outline-none transition-colors duration-motion-fast ease-motion-out",
               "hover:bg-accent hover:text-accent-foreground",
@@ -1678,7 +1394,7 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
               "disabled:pointer-events-none disabled:opacity-40",
             )}
           >
-            {visibleText}
+            {text}
           </button>
         );
       })}
@@ -1689,198 +1405,6 @@ export function DateTimePickerTimes({ className, label, ...rest }: DateTimePicke
 interface TimeSlotRow {
   key: string;
   time: PlainTime;
-  /** The exact instant, in zoned mode. Null in plain mode, where there is none. */
-  epochMs: number | null;
-  repeated: boolean;
-  abbreviation: string;
-  offsetMinutes: number;
-}
-
-function toRow(slot: DaySlot, index: number, timeZone: string): TimeSlotRow {
-  return {
-    key: `${slot.epochMs}-${index}`,
-    time: toPlainTime(slot.dateTime),
-    epochMs: slot.epochMs,
-    repeated: slot.repeated,
-    abbreviation: getTimeZoneName(slot.epochMs, timeZone, { style: "short" }),
-    offsetMinutes: slot.offsetMinutes,
-  };
-}
-
-/* -------------------------------------------------------------------------------------------------
- * DST notice / choice / error
- * -----------------------------------------------------------------------------------------------*/
-
-export type DateTimePickerNoticeProps = React.ComponentProps<"div">;
-
-/**
- * The inline report of what the zone engine had to do: the gap notice, the overlap choice, or the
- * validation error from `disambiguation: "reject"`.
- *
- * **This part is the hard requirement of the whole date/time block.** A DST transition must never
- * silently produce a wrong time, so whenever `ToInstantResult.ambiguity` is anything but `"none"`
- * something visible says so, right next to the field, in a polite live region that exists from the
- * first render (so it is announced when it appears, not re-announced on load).
- *
- * The error case is `role="alert"` rather than polite, because the value is `null` and the user
- * cannot proceed — that is a different urgency from "we used 3:30 instead".
- */
-export function DateTimePickerNotice({ className, ...rest }: DateTimePickerNoticeProps) {
-  const ctx = useDateTimePicker("DateTimePickerNotice");
-  const { resolution, messages, locale, hourCycle, granularity, timeZone, validationError } = ctx;
-
-  const isRejection =
-    ctx.disambiguation === "reject" && resolution !== null && resolution.epochMs === null;
-
-  // The reject error lives here as an alert, not in the polite region.
-  if (isRejection && validationError) {
-    return (
-      <div
-        {...rest}
-        role="alert"
-        data-slot="date-time-picker-notice"
-        data-kind={resolution.ambiguity}
-        data-state="error"
-        className={cn("text-sm text-destructive", ctx.classNames?.notice, className)}
-      >
-        {validationError}
-      </div>
-    );
-  }
-
-  const zoneName = timeZone === undefined ? "" : zoneLabel(timeZone);
-  const timeOptions = { locale, hourCycle, granularity: timeGranularityOf(granularity) } as const;
-
-  let body: React.ReactNode = null;
-  let kind: string | undefined;
-
-  if (resolution?.ambiguity === "gap" && resolution.dateTime) {
-    kind = "gap";
-    // The reading the user ASKED for is the resolved one shifted back by the gap, which is what
-    // `gapMs` is for. Showing only "using 3:30" without naming the 2:30 they typed would leave
-    // them wondering whether they mis-clicked.
-    const used = toPlainTime(resolution.dateTime);
-    const asked = shiftTime(used, -resolution.gapMs);
-    body = messages.gapNotice(
-      formatTime(asked, timeOptions),
-      formatDateLabel(toPlainDate(resolution.dateTime), locale),
-      zoneName,
-      formatTime(used, timeOptions),
-    );
-  } else if (resolution?.ambiguity === "overlap" && resolution.candidates.length > 1) {
-    kind = "overlap";
-    const current = isZonedValue(ctx.displayValue) ? toEpochMs(ctx.displayValue) : null;
-    body = (
-      <>
-        <span data-slot="date-time-picker-notice-text">
-          {messages.overlapPrompt(
-            formatTime(
-              toPlainTime(resolution.dateTime ?? { ...ctx.today, ...MIDNIGHT }),
-              timeOptions,
-            ),
-          )}
-        </span>
-        <span className="mt-1 flex flex-wrap gap-2">
-          {resolution.candidates.map((candidate) => {
-            const zone = timeZone as string;
-            const abbreviation = getTimeZoneName(candidate, zone, { locale, style: "short" });
-            const offset = formatOffset(getOffset(candidate, zone), { utcPrefix: true });
-            const time = formatTime(toPlainTime(fromInstant(candidate, zone).dateTime), timeOptions);
-            return (
-              <button
-                key={candidate}
-                type="button"
-                data-slot="date-time-picker-overlap-choice"
-                data-state={current === candidate ? "selected" : "unselected"}
-                aria-pressed={current === candidate}
-                onClick={() => ctx.chooseInstant(candidate)}
-                className={cn(
-                  pickerButtonClassName,
-                  "h-7 text-xs",
-                  current === candidate &&
-                    "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-                )}
-              >
-                {messages.overlapOption(time, abbreviation, offset)}
-              </button>
-            );
-          })}
-        </span>
-      </>
-    );
-  }
-
-  return (
-    <div
-      {...rest}
-      role="status"
-      aria-live="polite"
-      data-slot="date-time-picker-notice"
-      data-kind={kind}
-      data-state={kind === undefined ? "idle" : kind}
-      className={cn(
-        body === null ? "sr-only" : "flex flex-col text-sm text-muted-foreground",
-        ctx.classNames?.notice,
-        className,
-      )}
-    >
-      {body}
-    </div>
-  );
-}
-
-/** A clock reading shifted by a signed number of milliseconds, wrapping within the day. */
-function shiftTime(time: PlainTime, ms: number): PlainTime {
-  const DAY = 24 * MS_PER_HOUR;
-  const total =
-    ((time.hour * MS_PER_HOUR + time.minute * MS_PER_MINUTE + time.second * 1000 + ms) % DAY + DAY) %
-    DAY;
-  return {
-    hour: Math.floor(total / MS_PER_HOUR),
-    minute: Math.floor((total % MS_PER_HOUR) / MS_PER_MINUTE),
-    second: Math.floor((total % MS_PER_MINUTE) / 1000),
-    millisecond: total % 1000,
-  };
-}
-
-/* -------------------------------------------------------------------------------------------------
- * Local-time preview
- * -----------------------------------------------------------------------------------------------*/
-
-export type DateTimePickerLocalPreviewProps = React.ComponentProps<"p">;
-
-/**
- * "= 7:30 PM your time", under the field, when the viewer's zone differs from the value's.
- *
- * The line that makes a cross-zone picker usable. "14:00 Asia/Kolkata" is correct and useless to
- * someone in London deciding whether they can make the meeting; the local equivalent is the number
- * they will actually act on. Rendered only in zoned mode and only when the zones genuinely differ,
- * so it never states the obvious.
- */
-export function DateTimePickerLocalPreview({
-  className,
-  ...rest
-}: DateTimePickerLocalPreviewProps) {
-  const ctx = useDateTimePicker("DateTimePickerLocalPreview");
-  const value = ctx.displayValue;
-  if (!ctx.showLocalPreview || !ctx.zoned || !isZonedValue(value)) return null;
-
-  const localZone = getLocalTimeZone();
-  if (localZone === value.timeZone) return null;
-
-  const local = withTimeZone(value, localZone);
-  const text = formatFull(local.dateTime, ctx.locale, ctx.hourCycle, ctx.granularity);
-
-  return (
-    <p
-      {...rest}
-      data-slot="date-time-picker-preview"
-      data-local-zone={localZone}
-      className={cn("text-xs text-muted-foreground", ctx.classNames?.preview, className)}
-    >
-      {ctx.messages.localPreview(text)}
-    </p>
-  );
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -1997,9 +1521,8 @@ export {
   compareDateTime,
   formatFull as formatDateTimeLabel,
   parseISODateTime,
-  parseRFC9557,
   toISODate,
   toPlainDateTime,
   timeGranularityOf,
 };
-export type { Disambiguation, PlainDateTime, PlainTime, ZonedDateTime };
+export type { PlainDateTime, PlainTime };

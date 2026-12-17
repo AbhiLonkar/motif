@@ -5,8 +5,6 @@ import { TablePrimitivesDemo } from "./tables/TablePrimitivesDemo";
 import { UsersTableDemo } from "./tables/UsersTableDemo";
 import { PowerTableDemo } from "./tables/PowerTableDemo";
 import { InfiniteTableDemo, VirtualTableDemo } from "./tables/VirtualTablesDemo";
-import { EditableGridDemo } from "./tables/EditableGridDemo";
-import { GroupedOrdersDemo, OrderDetailsDemo, TreeTableDemo } from "./tables/TreeGroupedDemos";
 import { CardsDemo } from "./tables/CardsDemo";
 
 export function TablesSection() {
@@ -23,10 +21,6 @@ export function TablesSection() {
       <PowerTableDemo />
       <VirtualTableDemo />
       <InfiniteTableDemo />
-      <EditableGridDemo />
-      <TreeTableDemo />
-      <OrderDetailsDemo />
-      <GroupedOrdersDemo />
       <CardsDemo />
     </section>
   );

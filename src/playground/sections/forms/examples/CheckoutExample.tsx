@@ -7,7 +7,7 @@ import {
   Fieldset,
   FieldLegend,
 } from "@/registry/ui/field";
-import { Input, MaskedInput } from "@/registry/ui/input";
+import { Input } from "@/registry/ui/input";
 import { NativeSelect } from "@/registry/ui/native-select";
 import { Select } from "@/registry/ui/select";
 import { RadioCard, RadioGroup } from "@/registry/ui/radio-group";
@@ -116,7 +116,7 @@ function usePromoCheck(network: MockNetwork): AsyncValidator {
 
 /**
  * Checkout built with Motif's useForm: NativeSelect country, async Select region, radio-card
- * shipping, masked card number, async promo validation, live order summary, and server errors
+ * shipping, card number, async promo validation, live order summary, and server errors
  * mapped back onto fields (card 4000 0000 0000 0002 is declined; "Fail requests" breaks the
  * payment server).
  */
@@ -264,7 +264,7 @@ export function CheckoutExample() {
           <FormField name="card" validate={[required("Enter your card number."), cardNumber]}>
             <Field required>
               <FieldLabel>Card number</FieldLabel>
-              <MaskedInput mask="card" />
+              <Input inputMode="numeric" autoComplete="cc-number" />
               <FieldDescription>Try 4000 0000 0000 0002 to see a declined card.</FieldDescription>
               <FieldError />
             </Field>

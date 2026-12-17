@@ -11,11 +11,6 @@ import {
   DialogVariantsDemo,
 } from "./overlays/DialogDemos";
 import {
-  HoverCardDemo,
-  LinkPreviewHoverCardDemo,
-  ProfileHoverCardDemo,
-} from "./overlays/HoverCardDemos";
-import {
   AsyncLab,
   DialogNestingLab,
   MobileLab,
@@ -47,13 +42,6 @@ import {
   KbdDemo,
   MenuLab,
 } from "./overlays/MenuDemos";
-import {
-  ContextMenuDemo,
-  EditorContextMenuDemo,
-  FileExplorerContextMenuDemo,
-  TableRowContextMenuDemo,
-} from "./overlays/ContextMenuDemos";
-import { AppMenubarDemo, MenubarDemo } from "./overlays/MenubarDemos";
 import {
   PillToasterDemo,
   ProgressToasterDemo,
@@ -93,20 +81,11 @@ export function OverlaysSection() {
       <SharePopoverDemo />
       <TooltipDemo />
       <TooltipStatesDemo />
-      <HoverCardDemo />
-      <ProfileHoverCardDemo />
-      <LinkPreviewHoverCardDemo />
       <DropdownMenuDemo />
       <AccountMenuDemo />
       <ActionsMenuDemo />
       <FilterMenuDemo />
       <AnimatedMenuDemo />
-      <ContextMenuDemo />
-      <FileExplorerContextMenuDemo />
-      <TableRowContextMenuDemo />
-      <EditorContextMenuDemo />
-      <MenubarDemo />
-      <AppMenubarDemo />
       <KbdDemo />
       <ToastLabDemo />
       <ToastPositionsDemo />

@@ -81,6 +81,11 @@ export interface ChartSeriesConfig {
   pattern?: ChartFillPattern;
   /** Dashed line: `true` (`"6 4"`) or a dash array. */
   dash?: boolean | string;
+  /**
+   * The mark this series is drawn with, when it differs from the chart's kind (combo charts:
+   * bars + a line). Legends, tooltips and swatches follow it. Default: the chart's kind.
+   */
+  mark?: ChartKind;
 }
 
 export type ChartConfig = Record<string, ChartSeriesConfig>;
@@ -96,13 +101,19 @@ export interface ChartSeries {
   shape: ChartMarkerShape;
   pattern: ChartFillPattern;
   dash?: string;
+  /** The series' own mark (combo charts); undefined = the chart's kind. */
+  mark?: ChartKind;
   icon?: React.ComponentType<{ className?: string }>;
   format: (value: number) => string;
   axisFormat: (value: number) => string;
   hidden: boolean;
 }
 
-export type ChartKind = "bar" | "line" | "area" | "point";
+/**
+ * What the chart draws. Drives the default summary wording, the loading skeleton's shape and
+ * the swatch drawn in legends / tooltips. `pie` and `heatmap` were added on Day 18.
+ */
+export type ChartKind = "bar" | "line" | "area" | "point" | "pie" | "heatmap";
 
 /** Resolves a config to series (exported for charts that need series before a container). */
 export function resolveSeries(
@@ -126,6 +137,7 @@ export function resolveSeries(
         shape: entry.shape ?? (CHART_MARKER_SHAPES[index % CHART_MARKER_SHAPES.length] as ChartMarkerShape),
         pattern: entry.pattern ?? (patterns ? (CHART_FILL_PATTERNS[index % CHART_FILL_PATTERNS.length] as ChartFillPattern) : "solid"),
         dash,
+        mark: entry.mark,
         icon: entry.icon,
         format: createValueFormatter(entry.format, locale),
         axisFormat: createAxisFormatter(entry.format, locale),
@@ -266,6 +278,11 @@ export interface ChartContextValue {
   messages: ChartMessages;
   announce: (message: string) => void;
   size: { width: number; height: number };
+  /**
+   * Element ids, for charts with `interaction="custom"` that render their own accessible
+   * widget (a heatmap grid): label it with `title`, describe it with `summary` + `help`.
+   */
+  ids: { title: string; summary: string; help: string };
 }
 
 const ChartContext = React.createContext<ChartContextValue | null>(null);
@@ -462,15 +479,17 @@ export function ChartSwatch({
   kind = "bar",
   className,
 }: {
-  series: Pick<ChartSeries, "key" | "color" | "shape" | "pattern" | "dash">;
+  series: Pick<ChartSeries, "key" | "color" | "shape" | "pattern" | "dash"> & { mark?: ChartKind };
   kind?: ChartKind;
   className?: string;
 }) {
   const id = cssIdent(`${React.useId()}-swatch`);
-  if (kind === "line" || kind === "point") {
+  // A series' own mark wins (a line series in a combo chart keeps its line swatch).
+  const mark = series.mark ?? kind;
+  if (mark === "line" || mark === "point") {
     return (
       <svg data-chart-swatch="" aria-hidden width="18" height="12" viewBox="0 0 18 12" className={cn("shrink-0 overflow-visible", className)}>
-        {kind === "line" && (
+        {mark === "line" && (
           <line x1="1" y1="6" x2="17" y2="6" stroke={series.color} strokeWidth="2" strokeDasharray={series.dash} strokeLinecap="round" />
         )}
         <path d={markerPath(series.shape, 9, 6, 3.2)} fill={series.color} stroke="var(--color-background)" strokeWidth="1" />
@@ -697,6 +716,8 @@ const ALIGN: Record<ChartTableAlign, string> = {
 };
 
 const SR_ONLY = "absolute h-px w-px overflow-hidden border-0 p-0 whitespace-nowrap [clip-path:inset(50%)]";
+/** Visually hidden, still read: for charts that render their own accessible parts. */
+export const CHART_SR_ONLY = SR_ONLY;
 
 /** Plain semantic defaults, so the fallback works without the `table` family. */
 export const defaultChartTableComponents: ChartTableComponents = {
@@ -721,6 +742,18 @@ export const defaultChartTableComponents: ChartTableComponents = {
   ),
 };
 
+/**
+ * A column of the data-table fallback, for charts whose rows aren't "one value per series"
+ * (a pie's share, a scatter point's x / y / size). Replaces the per-series columns.
+ */
+export interface ChartTableColumn {
+  key: string;
+  header: React.ReactNode;
+  align?: ChartTableAlign;
+  /** The cell's content. Return `null` for "no data" (read as the `noValue` message). */
+  cell: (row: ChartRow, index: number) => React.ReactNode;
+}
+
 /** The chart's data as a real table, formatted with the chart's own formatters. */
 export function ChartDataTable({
   caption,
@@ -728,15 +761,58 @@ export function ChartDataTable({
   visuallyHidden,
   className,
   id,
+  columns,
 }: {
   caption: React.ReactNode;
   components?: Partial<ChartTableComponents>;
   visuallyHidden?: boolean;
   className?: string;
   id?: string;
+  /** Custom value columns (default: one per series). */
+  columns?: readonly ChartTableColumn[];
 }) {
   const chart = useChart();
   const c = { ...defaultChartTableComponents, ...components };
+  if (columns) {
+    return (
+      <div id={id} data-slot="chart-table" className={cn(visuallyHidden ? SR_ONLY : "w-full min-w-0", className)}>
+        <c.Table scrollAreaLabel={typeof caption === "string" ? caption : undefined}>
+          <c.TableCaption visuallyHidden>{caption}</c.TableCaption>
+          <c.TableHeader>
+            <c.TableRow>
+              <c.TableHead scope="col">{chart.messages.categoryHeader}</c.TableHead>
+              {columns.map((column) => (
+                <c.TableHead key={column.key} scope="col" align={column.align ?? "numeric"}>
+                  {column.header}
+                </c.TableHead>
+              ))}
+            </c.TableRow>
+          </c.TableHeader>
+          <c.TableBody>
+            {chart.rows.map((row, index) => (
+              <c.TableRow key={index}>
+                <c.TableHead scope="row" className="font-normal text-foreground">
+                  {chart.formatCategory(index)}
+                </c.TableHead>
+                {columns.map((column) => {
+                  const content = column.cell(row, index);
+                  return (
+                    <c.TableCell key={column.key} align={column.align ?? "numeric"}>
+                      {content === null || content === undefined || content === "" ? (
+                        <span className="text-muted-foreground">{chart.messages.noValue}</span>
+                      ) : (
+                        content
+                      )}
+                    </c.TableCell>
+                  );
+                })}
+              </c.TableRow>
+            ))}
+          </c.TableBody>
+        </c.Table>
+      </div>
+    );
+  }
   return (
     <div id={id} data-slot="chart-table" className={cn(visuallyHidden ? SR_ONLY : "w-full min-w-0", className)}>
       <c.Table scrollAreaLabel={typeof caption === "string" ? caption : undefined}>
@@ -786,6 +862,11 @@ const SKELETON_KEYFRAMES = [
 
 /** Heights (%) of the bar skeleton: a fixed, natural-looking rhythm (no Math.random). */
 const SKELETON_BARS = [42, 64, 55, 78, 48, 70, 88, 60, 74, 52, 66, 82];
+/** Scatter skeleton points (x, y in a 100 × 40 box): fixed, loosely correlated. */
+const SKELETON_POINTS: [number, number][] = [
+  [8, 32], [14, 28], [19, 30], [25, 24], [31, 26], [36, 20], [42, 22], [47, 17], [53, 19],
+  [58, 14], [64, 16], [70, 11], [75, 13], [81, 9], [87, 10], [92, 6], [22, 34], [56, 25], [73, 20],
+];
 
 export function ChartSkeleton({ shape = "bar", className }: { shape?: ChartKind; className?: string }) {
   const reduced = Boolean(useReducedMotionConfig());
@@ -796,7 +877,23 @@ export function ChartSkeleton({ shape = "bar", className }: { shape?: ChartKind;
         {SKELETON_KEYFRAMES}
       </style>
       <div data-chart-skeleton="" data-reduced-motion={dataAttr(reduced)} className="relative min-h-0 flex-1">
-        {shape === "bar" ? (
+        {shape === "pie" ? (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" className="size-full">
+            <circle cx="50" cy="50" r="36" fill="none" stroke={tone} strokeWidth="18" />
+          </svg>
+        ) : shape === "heatmap" ? (
+          <div className="grid h-full grid-cols-12 grid-rows-7 gap-1">
+            {Array.from({ length: 84 }, (_, i) => (
+              <div key={i} className="rounded-xs" style={{ background: tone, opacity: 0.35 + ((i * 7) % 5) * 0.15 }} />
+            ))}
+          </div>
+        ) : shape === "point" ? (
+          <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="size-full overflow-visible">
+            {SKELETON_POINTS.map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="1.6" fill={tone} vectorEffect="non-scaling-stroke" />
+            ))}
+          </svg>
+        ) : shape === "bar" ? (
           <div className="flex h-full items-end gap-[3%] border-b border-border ps-6">
             {SKELETON_BARS.map((h, i) => (
               <div key={i} className="flex-1 rounded-t-sm" style={{ height: `${h}%`, background: tone }} />
@@ -817,11 +914,11 @@ export function ChartSkeleton({ shape = "bar", className }: { shape?: ChartKind;
           </svg>
         )}
       </div>
-      <div className="flex justify-between gap-2 ps-6" data-chart-skeleton="" data-reduced-motion={dataAttr(reduced)}>
+      {shape !== "pie" && shape !== "heatmap" && <div className="flex justify-between gap-2 ps-6" data-chart-skeleton="" data-reduced-motion={dataAttr(reduced)}>
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="h-2 w-8 rounded-sm" style={{ background: tone }} />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -840,8 +937,22 @@ export interface ChartHandle {
   downloadCsv: (filename?: string) => void;
 }
 
-/** The export menu (menu engine): SVG, PNG and CSV. Rendered by the container's `actions`. */
-export function ChartActions({ handle, className }: { handle: ChartHandle; className?: string }) {
+export type ChartExportFormat = "svg" | "png" | "csv";
+const ALL_EXPORT_FORMATS: readonly ChartExportFormat[] = ["svg", "png", "csv"];
+
+/**
+ * The export menu (menu engine): SVG, PNG and CSV. Rendered by the container's `actions`.
+ * `formats` limits the items (an HTML heatmap has no SVG to export, only CSV).
+ */
+export function ChartActions({
+  handle,
+  className,
+  formats = ALL_EXPORT_FORMATS,
+}: {
+  handle: ChartHandle;
+  className?: string;
+  formats?: readonly ChartExportFormat[];
+}) {
   const chart = useChart();
   const hasSvg = chart.rows.length > 0;
   return (
@@ -858,15 +969,21 @@ export function ChartActions({ handle, className }: { handle: ChartHandle; class
         <Download className="size-4" aria-hidden />
       </MenuTrigger>
       <MenuContent align="end" data-slot="chart-actions-menu">
-        <MenuItem disabled={!hasSvg} onSelect={() => handle.downloadSvg()}>
-          {chart.messages.downloadSvg}
-        </MenuItem>
-        <MenuItem disabled={!hasSvg} onSelect={() => void handle.downloadPng()}>
-          {chart.messages.downloadPng}
-        </MenuItem>
-        <MenuItem disabled={!hasSvg} onSelect={() => handle.downloadCsv()}>
-          {chart.messages.downloadCsv}
-        </MenuItem>
+        {formats.includes("svg") && (
+          <MenuItem disabled={!hasSvg} onSelect={() => handle.downloadSvg()}>
+            {chart.messages.downloadSvg}
+          </MenuItem>
+        )}
+        {formats.includes("png") && (
+          <MenuItem disabled={!hasSvg} onSelect={() => void handle.downloadPng()}>
+            {chart.messages.downloadPng}
+          </MenuItem>
+        )}
+        {formats.includes("csv") && (
+          <MenuItem disabled={!hasSvg} onSelect={() => handle.downloadCsv()}>
+            {chart.messages.downloadCsv}
+          </MenuItem>
+        )}
       </MenuContent>
     </MenuRoot>
   );
@@ -895,6 +1012,19 @@ export type ChartContainerSlot =
   | "footer";
 
 export type ChartRenderSize = { width: number; height: number };
+
+/** What a navigation key asks for, after orientation and RTL mirroring are applied. */
+export type ChartNavigationIntent = "next" | "previous" | "nextSeries" | "previousSeries" | "first" | "last";
+
+/**
+ * Custom keyboard order (a pie cycles around the ring; a scatter moves within one series in
+ * x order). Return the next active point, `null` to stay put, or `undefined` for the default.
+ */
+export type ChartNavigator = (
+  current: ChartActivePoint | null,
+  intent: ChartNavigationIntent,
+  context: { rows: readonly ChartRow[]; visibleSeries: readonly ChartSeries[] },
+) => ChartActivePoint | null | undefined;
 export type ChartOrientation = "vertical" | "horizontal";
 /** A value, or a function of the plot's measured width (0 before the first measurement). */
 export type ChartSizeDependent<T> = T | ((width: number) => T);
@@ -957,6 +1087,22 @@ export type ChartContainerProps = Omit<React.ComponentProps<"figure">, "children
   locale?: string;
   /** Called on Enter / Space on the active point, and by charts on a mark click. */
   onPointClick?: (point: ChartPoint) => void;
+  /**
+   * `application` (default): the drawing is `aria-hidden` inside one focusable
+   * `role="application"` surface driven by the arrow keys. `custom`: the children render their
+   * own accessible widget (a heatmap's `role="grid"`) and own the keyboard; the surface is a
+   * plain wrapper in normal flow (its content sets the height when `height="auto"`). The
+   * caption, summary, states, table and exports stay the container's.
+   */
+  interaction?: "application" | "custom";
+  /** Custom keyboard order (see `ChartNavigator`). */
+  navigation?: ChartNavigator;
+  /** Replace the live-region text for the active point ("Marketing: $12,400, 31% of total"). */
+  describePoint?: (point: ChartPoint) => string;
+  /** Custom data-table columns (default: one per series). */
+  tableColumns?: readonly ChartTableColumn[];
+  /** Export menu items. Default all three. */
+  exportFormats?: readonly ChartExportFormat[];
   /** Data-table fallback: a toggle button (default), sr-only, always visible, or none. */
   table?: ChartTableMode;
   tableComponents?: Partial<ChartTableComponents>;
@@ -992,6 +1138,8 @@ const KIND_LABEL: Record<ChartKind, string> = {
   line: "Line chart",
   area: "Area chart",
   point: "Chart",
+  pie: "Pie chart",
+  heatmap: "Heatmap",
 };
 
 /**
@@ -1035,6 +1183,11 @@ export function ChartContainer({
   dir: dirProp,
   locale: localeProp,
   onPointClick,
+  interaction = "application",
+  navigation,
+  describePoint: describePointProp,
+  tableColumns,
+  exportFormats,
   table = "toggle",
   tableComponents,
   actions = true,
@@ -1175,6 +1328,10 @@ export function ChartContainer({
     (point: ChartActivePoint) => {
       const row = rows[point.index];
       if (!row) return "";
+      if (describePointProp) {
+        const full = pointFor(point);
+        if (full) return describePointProp(full);
+      }
       const ordered = [
         ...visibleSeries.filter((s) => s.key === point.seriesKey),
         ...visibleSeries.filter((s) => s.key !== point.seriesKey),
@@ -1187,7 +1344,7 @@ export function ChartContainer({
         }),
       });
     },
-    [rows, visibleSeries, messages, formatCategoryAt],
+    [rows, visibleSeries, messages, formatCategoryAt, describePointProp, pointFor],
   );
 
   const setActive = React.useCallback(
@@ -1242,6 +1399,39 @@ export function ChartContainer({
     };
     // In RTL a mirrored category x axis runs right-to-left, so → moves to the previous category.
     const xSign = mirrored ? -1 : 1;
+    if (navigation) {
+      let intent: ChartNavigationIntent | null = null;
+      const step = (sign: number, axis: "category" | "series"): ChartNavigationIntent =>
+        axis === "category" ? (sign > 0 ? "next" : "previous") : sign > 0 ? "nextSeries" : "previousSeries";
+      switch (event.key) {
+        case "ArrowRight":
+        case "ArrowLeft": {
+          const sign = event.key === "ArrowRight" ? 1 : -1;
+          intent = horizontal ? step(sign * (dir === "rtl" ? -1 : 1), "series") : step(sign * xSign, "category");
+          break;
+        }
+        case "ArrowDown":
+        case "ArrowUp": {
+          const sign = event.key === "ArrowDown" ? 1 : -1;
+          intent = horizontal ? step(sign, "category") : step(sign, "series");
+          break;
+        }
+        case "Home":
+          intent = "first";
+          break;
+        case "End":
+          intent = "last";
+          break;
+      }
+      if (intent) {
+        const next = navigation(current, intent, { rows, visibleSeries });
+        if (next !== undefined) {
+          if (next && next.index >= 0 && next.index < count) setActive(next);
+          event.preventDefault();
+          return;
+        }
+      }
+    }
     switch (event.key) {
       case "ArrowRight":
       case "ArrowLeft": {
@@ -1374,11 +1564,13 @@ export function ChartContainer({
       messages,
       announce,
       size,
+      ids: { title: titleId, summary: summaryId, help: helpId },
     }),
     [
       id, config, kind, series, visibleSeries, rows, categoryKey, formatCategoryAt, locale, dir, orientation, mirrored,
       hidden, toggleSeries, highlighted, effectiveActive, setActive, setAnchor, tapDismissed, animation.isAnimationActive,
       animation.animationDuration, animation.animationEasing, animation.reducedMotion, nullMode, messages, announce, size,
+      titleId, summaryId, helpId,
     ],
   );
 
@@ -1416,7 +1608,7 @@ export function ChartContainer({
   const sideLegend = legendPosition === "start" || legendPosition === "end";
 
   const actionsNode =
-    actions === true ? <ChartActions handle={handle} /> : actions === false ? null : actions;
+    actions === true ? <ChartActions handle={handle} formats={exportFormats} /> : actions === false ? null : actions;
 
   return (
     <ChartContext value={context}>
@@ -1516,7 +1708,17 @@ export function ChartContainer({
                 {onRetry && <RetryButton onClick={onRetry} label={messages.retry} />}
               </ChartStatePanel>
             )}
-            {showChart && (
+            {showChart && interaction === "custom" && (
+              <div ref={surfaceRef} data-slot="chart-surface" data-interaction="custom" className={cn("relative w-full min-w-0", classNames?.surface)}>
+                {ready && rendered}
+                {state === "refetching" && (
+                  <div aria-hidden data-slot="chart-refetching" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-full bg-primary/15">
+                    <div className={cn("h-full w-1/3 bg-primary", !animation.reducedMotion && "animate-pulse")} />
+                  </div>
+                )}
+              </div>
+            )}
+            {showChart && interaction === "application" && (
               <div
                 ref={surfaceRef}
                 role="application"
@@ -1576,6 +1778,7 @@ export function ChartContainer({
             components={tableComponents}
             visuallyHidden={table === "hidden"}
             className={classNames?.table}
+            columns={tableColumns}
           />
         )}
       </figure>

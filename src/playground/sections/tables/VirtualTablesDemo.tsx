@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   DataTable,
   currencyColumn,
@@ -8,16 +8,13 @@ import {
   statusColumn,
   textColumn,
   useDataTable,
-  useDataTableGrid,
   useDataTableInfinite,
   useDataTableVirtualizer,
   useInfiniteRows,
-  type DataTableGrid,
 } from "@/registry/ui/data-table";
 import { Badge, type BadgeVariant } from "@/registry/ui/badge";
 import { PreviewFrame } from "../../components/PreviewFrame";
 import { RenderProbe } from "../../components/RenderProbe";
-import { Segmented } from "../../components/Segmented";
 import { usePlaygroundSettings } from "../../lib/settings";
 import { BASE_LATENCY_MS, SLOW_NETWORK_MS } from "../../lib/mock";
 import { makeUsers, type DemoUser } from "./mock-users";
@@ -65,7 +62,6 @@ function getBigData() {
  * -----------------------------------------------------------------------------------------------*/
 
 export function VirtualTableDemo() {
-  const [mode, setMode] = useState<"table" | "grid">("table");
   const [data] = useState(getBigData);
   const { table } = useDataTable<DemoUser>({
     data,
@@ -75,33 +71,13 @@ export function VirtualTableDemo() {
     paginate: false,
     defaultSorting: [{ id: "spend", desc: true }],
   });
-  // The grid's focused row must stay mounted; the virtualizer asks the grid through this.
-  const gridHolder = useRef<DataTableGrid<DemoUser> | null>(null);
-  const virtual = useDataTableVirtualizer(table, {
-    overscan: 10,
-    keepMounted: () => gridHolder.current?.keepMounted() ?? [],
-  });
-  const grid = useDataTableGrid(table, { virtualizer: virtual });
-  useEffect(() => {
-    gridHolder.current = grid;
-  });
+  const virtual = useDataTableVirtualizer(table, { overscan: 10 });
 
   return (
     <PreviewFrame
       title="100,000 rows, virtualized"
-      description="Only the rows in view are in the DOM (between spacer rows); aria-rowcount and aria-rowindex keep the full size known to screen readers. Sort any column: the scroll resets to the top. In grid mode, PageUp / PageDown and Ctrl+End move through rows that are not rendered yet. Browser find-in-page can only see rendered rows."
+      description="Only the rows in view are in the DOM (between spacer rows); aria-rowcount and aria-rowindex keep the full size known to screen readers. Sort any column: the scroll resets to the top. Browser find-in-page can only see rendered rows."
       meta="data-table-virtual.tsx"
-      controls={
-        <Segmented
-          label="Mode"
-          value={mode}
-          options={[
-            { value: "table", label: "Table" },
-            { value: "grid", label: "Grid" },
-          ]}
-          onChange={setMode}
-        />
-      }
     >
       <RenderProbe label="Virtual table">
         <div className="w-full min-w-0">
@@ -117,7 +93,7 @@ export function VirtualTableDemo() {
             striped
             maxHeight="26rem"
             scrollAreaLabel="All users"
-            features={mode === "grid" ? [virtual, grid] : [virtual]}
+            features={[virtual]}
           />
         </div>
       </RenderProbe>

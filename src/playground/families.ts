@@ -53,6 +53,8 @@ import { TablesSection } from "./sections/TablesSection";
 import { barMeta } from "@/registry/ui/chart/bar";
 import { ChartsSection } from "./sections/ChartsSection";
 import { chartsMetas } from "./sections/charts/charts-metas";
+import { DashboardSection } from "./sections/DashboardSection";
+import { dashboardMeta } from "./sections/dashboard/dashboard-meta";
 
 export interface Family {
   /** Anchor id, used by the left nav. Must match the section's id. */
@@ -120,8 +122,9 @@ export const families: Family[] = [
   },
   {
     id: "charts",
-    // One nav entry for the bar, line and area families.
+    // One nav entry for every chart family (see chartsMetas).
     meta: { ...barMeta, title: "Charts", variants: chartsMetas.flatMap((m) => m.variants) },
     Section: ChartsSection,
   },
+  { id: "dashboard", meta: dashboardMeta, Section: DashboardSection },
 ];

@@ -47,6 +47,8 @@ export {
   statusColumn,
   userColumn,
   tagsColumn,
+  sparklineColumn,
+  sparklineSortKey,
   linkColumn,
   actionsColumn,
   selectionColumn,
@@ -60,16 +62,6 @@ export {
   type ColumnAlign,
   type ColumnPin,
   type MobileFieldPlacement,
-  type AggregationKind,
-  type AggregationFunction,
-  type CellValidationResult,
-  type CellValidator,
-  type AsyncCellValidator,
-  type StandardSchemaLike,
-  type CellEditorOption,
-  type CellEditorRenderProps,
-  type CellEditorConfig,
-  type CellEditorType,
   type DataTableMeta,
   type SelectionColumnOptions,
   type SelectionCheckboxProps,
@@ -85,6 +77,8 @@ export {
   type UserColumnOptions,
   type UserColumnValue,
   type TagsColumnOptions,
+  type SparklineColumnOptions,
+  type SparklineSortBy,
   type LinkColumnOptions,
   type ActionsColumnOptions,
 } from "./columns";
@@ -166,60 +160,6 @@ export {
 } from "./data-table-virtual";
 
 export {
-  useDataTableGrid,
-  gridErrorId,
-  DEFAULT_DATA_TABLE_GRID_MESSAGES,
-  type DataTableGrid,
-  type DataTableGridEditing,
-  type DataTableGridMessages,
-  type DataTableCellPosition,
-  type GridCellState,
-  type GridCellStatus,
-  type GridCommitResult,
-  type UseDataTableGridOptions,
-} from "./data-table-grid";
-
-export {
-  useDataTableEditing,
-  DataTableBatchBar,
-  DEFAULT_DATA_TABLE_EDITING_MESSAGES,
-  type DataTableEditing,
-  type DataTableEditingMessages,
-  type DataTableCellEdit,
-  type DataTableChange,
-  type DataTableSaveResult,
-  type DataTableRowCommitResult,
-  type DataTableCellEditorRenderer,
-  type UseDataTableEditingOptions,
-} from "./data-table-editing";
-
-export {
-  useDataTableExpansion,
-  useLazyTreeChildren,
-  expanderColumn,
-  detailRegionId,
-  DEFAULT_DATA_TABLE_EXPANSION_MESSAGES,
-  type DataTableExpansion,
-  type DataTableExpansionMessages,
-  type DataTableDetailContext,
-  type UseDataTableExpansionOptions,
-  type LazyTreeChildren,
-  type LazyStatus,
-  type UseLazyTreeChildrenOptions,
-} from "./data-table-expansion";
-
-export {
-  useDataTableGrouping,
-  DataTableGroupByMenu,
-  aggregateValues,
-  formatAggregate,
-  DEFAULT_DATA_TABLE_GROUPING_MESSAGES,
-  type DataTableGroupingMessages,
-  type UseDataTableGroupingOptions,
-  type DataTableGroupByMenuProps,
-} from "./data-table-grouping";
-
-export {
   useDataTableCards,
   DataTableCardControls,
   DataTableSheet,
@@ -227,7 +167,6 @@ export {
   DEFAULT_DATA_TABLE_CARDS_MESSAGES,
   type DataTableCards,
   type DataTableCardsMessages,
-  type DataTableCardEditing,
   type CardFieldLayout,
   type UseDataTableCardsOptions,
   type DataTableCardControlsProps,

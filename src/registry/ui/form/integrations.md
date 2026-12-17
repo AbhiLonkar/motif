@@ -8,7 +8,7 @@ Full working versions (tested) live in the playground:
 ## React Hook Form + Zod
 
 Use `register` where the control renders a native element (Input, Textarea, PasswordInput,
-MaskedInput, NativeSelect, Checkbox, each RadioGroup item, Switch for user toggles).
+NativeSelect, Checkbox, each RadioGroup item, Switch for user toggles).
 Use `Controller` for custom widgets (Select, ToggleGroup, Slider, CheckboxGroup, FileUpload,
 and Switch if you call `setValue` / `reset`).
 

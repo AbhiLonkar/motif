@@ -106,12 +106,15 @@ const EMPTY: LocaleConfig = {};
  * precedence rule (prop wins) is stated in exactly one place.
  */
 export function useResolvedLocale(localeProp?: string): string | undefined {
-  return localeProp ?? useLocale().locale;
+  // Read the context unconditionally (rules of hooks), then let the prop win.
+  const config = useLocale();
+  return localeProp ?? config.locale;
 }
 
 /** Resolves the `timeZone` prop against the provider. */
 export function useResolvedTimeZone(timeZoneProp?: string): string | undefined {
-  return timeZoneProp ?? useLocale().timeZone;
+  const config = useLocale();
+  return timeZoneProp ?? config.timeZone;
 }
 
 /**

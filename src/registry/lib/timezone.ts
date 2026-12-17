@@ -459,7 +459,7 @@ const validZones = new Map<string, boolean>();
  * Whether the host recognises a zone identifier.
  *
  * Probed by constructing a formatter, which throws `RangeError` for an unknown zone. Cached,
- * because the throw-and-catch is the expensive part and a TimeZoneSelect asks about hundreds.
+ * because the throw-and-catch is the expensive part and a zone picker asks about hundreds.
  */
 export function isValidTimeZone(timeZone: string): boolean {
   const cached = validZones.get(timeZone);
@@ -484,7 +484,7 @@ const canonicalZones = new Map<string, string>();
  * engines genuinely disagree about whether `resolvedOptions().timeZone` canonicalizes. The spec
  * permits echoing the input back, and several engines in current use do — Node's ICU build
  * returns "Asia/Calcutta" unchanged, which is verified by `timezone.test.ts`. Without a fallback,
- * a TimeZoneSelect would show "Asia/Calcutta" and "Asia/Kolkata" as two separate zones with
+ * a zone picker would show "Asia/Calcutta" and "Asia/Kolkata" as two separate zones with
  * identical offsets, and a value stored under one would not match a list built from the other.
  *
  * It is used **only as a fallback**: the host is asked first, and a host that does canonicalize
@@ -553,7 +553,7 @@ const ZONE_LINKS: Record<string, string> = {
  * "utc" and "UTC" are one zone.
  *
  * A stored "Asia/Calcutta" must be run through this before being compared with a list of zone
- * ids, which is what TimeZoneSelect does to dedupe.
+ * ids, which is how a zone picker should dedupe.
  *
  * An unrecognised identifier is returned unchanged rather than thrown away: a value from a backend
  * the host does not know about is still the user's data.

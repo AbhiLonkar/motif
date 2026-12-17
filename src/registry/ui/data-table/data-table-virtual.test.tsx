@@ -14,7 +14,6 @@ import {
   type DataTableVirtualizer,
   type InfinitePage,
 } from "./data-table-virtual";
-import { useDataTableGrid } from "./data-table-grid";
 
 interface Row {
   id: string;
@@ -67,29 +66,16 @@ function makeViewport() {
 
 let virtualRef: DataTableVirtualizer<Row> | null = null;
 
-function VirtualHarness({ data, grid = false }: { data: Row[]; grid?: boolean }) {
+function VirtualHarness({ data, keepMounted }: { data: Row[]; keepMounted?: readonly string[] }) {
   const { table } = useDataTable<Row>({ data, columns, getRowId: (row) => row.id, paginate: false, getRowLabel: (row) => row.name });
-  const keep = React.useRef<() => readonly string[]>(() => []);
   const [viewport] = React.useState(makeViewport);
   const virtual = useDataTableVirtualizer(table, {
     overscan: 4,
-    keepMounted: () => keep.current(),
+    keepMounted: keepMounted ? () => keepMounted : undefined,
     virtualizerOptions: viewport as never,
   });
-  const gridFeature = useDataTableGrid(table, { virtualizer: virtual });
-  React.useEffect(() => {
-    keep.current = () => gridFeature.keepMounted();
-  });
   virtualRef = virtual;
-  return (
-    <DataTable
-      table={table}
-      caption="Rows"
-      maxHeight="440px"
-      stickyHeader
-      features={grid ? [virtual, gridFeature] : [virtual]}
-    />
-  );
+  return <DataTable table={table} caption="Rows" maxHeight="440px" stickyHeader features={[virtual]} />;
 }
 
 describe("virtualization", () => {
@@ -126,17 +112,12 @@ describe("virtualization", () => {
     await waitFor(() => expect(document.querySelector('[data-row-id="r4000"]')).not.toBeNull());
   });
 
-  it("grid mode: PageDown jumps a page and Ctrl+End reaches the last row through the virtualizer", async () => {
-    const user = userEvent.setup();
-    render(<VirtualHarness data={makeRows(2000)} grid />);
-    const first = must(document.querySelector<HTMLElement>('[data-grid-row="r0"][data-column-id="name"]'));
-    first.focus();
-    await user.keyboard("{PageDown}");
-    const focused = document.activeElement as HTMLElement;
-    expect(Number(focused.closest("tr")?.getAttribute("data-index"))).toBeGreaterThan(3);
-    await user.keyboard("{Control>}{End}{/Control}");
-    await waitFor(() => expect(document.activeElement?.closest("tr")?.getAttribute("data-row-id")).toBe("r1999"));
-    expect(screen.getByRole("grid")).toHaveAttribute("aria-rowcount", "2001");
+  it("keepMounted force-mounts a row outside the visible window, with its real aria-rowindex", () => {
+    render(<VirtualHarness data={makeRows(2000)} keepMounted={["r1500"]} />);
+    const kept = must(document.querySelector('tr[data-row-id="r1500"]'));
+    expect(kept).toHaveAttribute("aria-rowindex", "1502");
+    // Still windowed: the rows in between are not rendered.
+    expect(document.querySelector('tr[data-row-id="r1000"]')).toBeNull();
   });
 
   it("has no axe violations", async () => {

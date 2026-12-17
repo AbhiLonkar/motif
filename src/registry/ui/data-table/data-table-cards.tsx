@@ -1,6 +1,6 @@
 import * as React from "react";
 import { flexRender, type Column, type Row, type Table as TanStackTable } from "@tanstack/react-table";
-import { ChevronDown, Pencil, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMessages } from "@/lib/locale";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -12,8 +12,6 @@ import {
   getRowLabel,
   getTableMeta,
   sanitizeIdPart,
-  type CellEditorConfig,
-  type CellEditorRenderProps,
   type MobileFieldPlacement,
 } from "./columns";
 import { getRenderedColumns } from "./use-data-table";
@@ -22,7 +20,7 @@ import type { DataTableFeature, DataTableRenderContext } from "./data-table";
 /**
  * The mobile card layout. Below a breakpoint the table becomes a list of cards — a `<ul>` of
  * `<li>`s, each with a heading — because a wide table on a 375px screen is a horizontal
- * scrolling puzzle. The table **state** (sort, filters, selection, page, expansion) lives in
+ * scrolling puzzle. The table **state** (sort, filters, selection, page) lives in
  * `useDataTable`, so crossing the breakpoint keeps all of it.
  *
  * Each column's `mobile` meta places it: `title` (the card heading), `subtitle`, `meta` (a
@@ -33,7 +31,7 @@ import type { DataTableFeature, DataTableRenderContext } from "./data-table";
  *
  * The table controls adapt too: `DataTableCardControls` is a native Sort-by `<select>` plus a
  * Filters button that opens a bottom sheet, and a sticky bulk bar appears while rows are
- * selected. Editing opens the row in a sheet form with the same validation as the grid.
+ * selected.
  */
 
 /* -------------------------------------------------------------------------------------------------
@@ -45,13 +43,7 @@ export interface DataTableCardsMessages {
   selectRow: (row: string) => string;
   showMore: string;
   showLess: string;
-  edit: (row: string) => string;
-  editTitle: (row: string) => string;
-  save: string;
-  saving: string;
-  cancel: string;
   close: string;
-  fixErrors: (count: number) => string;
   sortBy: string;
   sortNone: string;
   sortOption: (column: string, direction: "ascending" | "descending") => string;
@@ -73,13 +65,7 @@ export const DEFAULT_DATA_TABLE_CARDS_MESSAGES: DataTableCardsMessages = {
   selectRow: (row) => `Select ${row}`,
   showMore: "Show more",
   showLess: "Show less",
-  edit: (row) => `Edit ${row}`,
-  editTitle: (row) => `Edit ${row}`,
-  save: "Save",
-  saving: "Saving…",
-  cancel: "Cancel",
   close: "Close",
-  fixErrors: (count) => (count === 1 ? "Fix 1 field to continue." : `Fix ${count} fields to continue.`),
   sortBy: "Sort by",
   sortNone: "Default order",
   sortOption: (column, direction) => `${column}, ${direction}`,
@@ -139,17 +125,6 @@ function columnLabel<TData>(column: Column<TData, unknown>) {
 }
 
 /* -------------------------------------------------------------------------------------------------
- * Editing contract (DataTableEditing satisfies it; the cards file never imports editing)
- * -----------------------------------------------------------------------------------------------*/
-
-export interface DataTableCardEditing<TData> {
-  getEditableColumnIds: (row: TData) => string[];
-  getEditor: (columnId: string) => CellEditorConfig<unknown> | undefined;
-  renderEditor: (props: CellEditorRenderProps<unknown, TData>) => React.ReactNode;
-  commitRow: (rowId: string, values: Record<string, unknown>) => Promise<{ ok: boolean; errors: Record<string, string[]> }>;
-}
-
-/* -------------------------------------------------------------------------------------------------
  * Hook
  * -----------------------------------------------------------------------------------------------*/
 
@@ -168,8 +143,6 @@ export interface UseDataTableCardsOptions<TData> {
   renderActions?: (row: TData) => React.ReactNode;
   /** Extra content behind "Show more", after the detail fields. */
   renderDetail?: (row: TData) => React.ReactNode;
-  /** Edit rows in a sheet form (pass `useDataTableEditing`'s result). */
-  editing?: DataTableCardEditing<TData>;
   messages?: Partial<DataTableCardsMessages>;
 }
 
@@ -179,7 +152,9 @@ export interface DataTableCards<TData> extends DataTableFeature<TData> {
 }
 
 export function useDataTableCards<TData>(
-  table: TanStackTable<TData>,
+  // Kept for the same call shape as every other feature hook; the cards read the table from
+  // the render context.
+  _table: TanStackTable<TData>,
   {
     responsiveLayout = "cards",
     breakpoint = 640,
@@ -188,41 +163,26 @@ export function useDataTableCards<TData>(
     getRowHref,
     renderActions,
     renderDetail,
-    editing,
     messages: messagesProp,
   }: UseDataTableCardsOptions<TData> = {},
 ): DataTableCards<TData> {
   const messages = useMessages(DEFAULT_DATA_TABLE_CARDS_MESSAGES, messagesProp);
   const narrow = useMediaQuery(`(max-width: ${Math.max(0, breakpoint - 0.02)}px)`);
   const active = responsiveLayout === "cards" && (force || narrow);
-  const [editingRowId, setEditingRowId] = React.useState<string | null>(null);
 
   return {
     key: "cards",
     active,
     renderInstead: active
       ? (ctx) => (
-          <>
-            <CardList
-              ctx={ctx}
-              headingLevel={headingLevel}
-              getRowHref={getRowHref}
-              renderActions={renderActions}
-              renderDetail={renderDetail}
-              canEdit={editing ? (row) => editing.getEditableColumnIds(row).length > 0 : undefined}
-              onEdit={(rowId) => setEditingRowId(rowId)}
-              messages={messages}
-            />
-            {editing && (
-              <CardEditSheet
-                table={table}
-                editing={editing}
-                rowId={editingRowId}
-                onClose={() => setEditingRowId(null)}
-                messages={messages}
-              />
-            )}
-          </>
+          <CardList
+            ctx={ctx}
+            headingLevel={headingLevel}
+            getRowHref={getRowHref}
+            renderActions={renderActions}
+            renderDetail={renderDetail}
+            messages={messages}
+          />
         )
       : undefined,
   };
@@ -238,8 +198,6 @@ function CardList<TData>({
   getRowHref,
   renderActions,
   renderDetail,
-  canEdit,
-  onEdit,
   messages,
 }: {
   ctx: DataTableRenderContext<TData>;
@@ -247,8 +205,6 @@ function CardList<TData>({
   getRowHref?: (row: TData) => string | undefined;
   renderActions?: (row: TData) => React.ReactNode;
   renderDetail?: (row: TData) => React.ReactNode;
-  canEdit?: (row: TData) => boolean;
-  onEdit: (rowId: string) => void;
   messages: DataTableCardsMessages;
 }) {
   const { table, rows, status } = ctx;
@@ -327,7 +283,6 @@ function CardList<TData>({
           }
           selectable={selectable}
           detail={renderDetail?.(row.original)}
-          onEdit={canEdit?.(row.original) ? () => onEdit(row.id) : undefined}
           messages={messages}
         />
       ))}
@@ -355,7 +310,6 @@ function DataTableCard<TData>({
   actions,
   selectable,
   detail,
-  onEdit,
   messages,
 }: {
   row: Row<TData>;
@@ -366,7 +320,6 @@ function DataTableCard<TData>({
   actions: React.ReactNode;
   selectable: boolean;
   detail: React.ReactNode;
-  onEdit?: () => void;
   messages: DataTableCardsMessages;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -428,15 +381,8 @@ function DataTableCard<TData>({
             ))}
           </div>
         )}
-        {(onEdit || actions) && (
-          <div className="relative z-1 -me-2 -mt-1 flex shrink-0 items-center">
-            {onEdit && (
-              <button type="button" aria-label={messages.edit(label)} onClick={onEdit} className={iconButton}>
-                <Pencil aria-hidden className="size-4" />
-              </button>
-            )}
-            {actions}
-          </div>
+        {actions && (
+          <div className="relative z-1 -me-2 -mt-1 flex shrink-0 items-center">{actions}</div>
         )}
       </div>
 
@@ -573,145 +519,6 @@ export function DataTableSheet({
 
 const sheetButton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors duration-motion-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
-/* -------------------------------------------------------------------------------------------------
- * Edit sheet
- * -----------------------------------------------------------------------------------------------*/
-
-function CardEditSheet<TData>({
-  table,
-  editing,
-  rowId,
-  onClose,
-  messages,
-}: {
-  table: TanStackTable<TData>;
-  editing: DataTableCardEditing<TData>;
-  rowId: string | null;
-  onClose: () => void;
-  messages: DataTableCardsMessages;
-}) {
-  const row = rowId === null ? undefined : table.getRowModel().rowsById[rowId] ?? table.getCoreRowModel().rowsById[rowId];
-  const formId = React.useId();
-  const [values, setValues] = React.useState<Record<string, unknown>>({});
-  const [errors, setErrors] = React.useState<Record<string, string[]>>({});
-  const [saving, setSaving] = React.useState(false);
-  // Reset the draft when another row opens (adjusted during render, not in an effect).
-  const [openedFor, setOpenedFor] = React.useState<string | null>(null);
-  if (rowId !== openedFor) {
-    setOpenedFor(rowId);
-    setErrors({});
-    setValues(
-      row
-        ? Object.fromEntries(editing.getEditableColumnIds(row.original).map((id) => [id, row.getValue(id)]))
-        : {},
-    );
-  }
-  const formRef = React.useRef<HTMLFormElement>(null);
-  const label = row ? getRowLabel(table, row.original, row.id) : "";
-  const columnIds = row ? editing.getEditableColumnIds(row.original) : [];
-  const errorCount = Object.keys(errors).length;
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!row || saving) return;
-    setSaving(true);
-    const result = await editing.commitRow(row.id, values);
-    setSaving(false);
-    if (result.ok) {
-      onClose();
-      return;
-    }
-    setErrors(result.errors);
-    // Focus the first invalid field (DOM order).
-    requestAnimationFrame(() => {
-      formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-    });
-  };
-
-  return (
-    <DataTableSheet
-      open={row !== undefined}
-      onOpenChange={(open) => !open && onClose()}
-      title={messages.editTitle(label)}
-      closeLabel={messages.close}
-      footer={
-        <>
-          <button type="button" onClick={onClose} className={cn(sheetButton, "border border-border hover:bg-accent")}>
-            {messages.cancel}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            aria-busy={saving || undefined}
-            className={cn(sheetButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
-          >
-            {saving ? messages.saving : messages.save}
-          </button>
-        </>
-      }
-    >
-      <form id={formId} ref={formRef} noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-        <div aria-live="polite" className="sr-only">
-          {errorCount > 0 ? messages.fixErrors(errorCount) : ""}
-        </div>
-        {row &&
-          columnIds.map((columnId, index) => {
-            const config = editing.getEditor(columnId);
-            const column = table.getColumn(columnId);
-            if (!config || !column) return null;
-            const fieldErrors = errors[columnId] ?? [];
-            const errorId = fieldErrors.length > 0 ? `${formId}-${sanitizeIdPart(columnId)}-error` : undefined;
-            const name = columnLabel(column);
-            return (
-              <div key={columnId} className="flex flex-col gap-1.5" data-slot="data-table-sheet-field">
-                <span aria-hidden className="text-sm font-medium">
-                  {name}
-                </span>
-                <div
-                  className={cn(
-                    "overflow-hidden rounded-md border border-border focus-within:ring-2 focus-within:ring-ring",
-                    fieldErrors.length > 0 && "border-destructive",
-                  )}
-                >
-                  {editing.renderEditor({
-                    value: values[columnId],
-                    onChange: (value) => {
-                      setValues((current) => ({ ...current, [columnId]: value }));
-                      if (errors[columnId]) {
-                        setErrors((current) => {
-                          const next = { ...current };
-                          delete next[columnId];
-                          return next;
-                        });
-                      }
-                    },
-                    commit: (value) => {
-                      if (value !== undefined) setValues((current) => ({ ...current, [columnId]: value }));
-                    },
-                    cancel: () => undefined,
-                    row: row.original,
-                    columnId,
-                    label: name,
-                    invalid: fieldErrors.length > 0,
-                    errorId,
-                    config: config as CellEditorConfig<TData>,
-                    autoFocus: index === 0,
-                    startedByTyping: false,
-                  })}
-                </div>
-                {errorId && (
-                  <p id={errorId} className="text-sm text-destructive">
-                    {fieldErrors.join(". ")}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-      </form>
-    </DataTableSheet>
-  );
-}
 
 /* -------------------------------------------------------------------------------------------------
  * Card controls: sort select, filter sheet, bulk bar

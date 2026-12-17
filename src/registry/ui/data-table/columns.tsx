@@ -34,108 +34,6 @@ export type ColumnPin = "start" | "end";
 /** Where a field appears on a mobile card (`responsiveLayout="cards"`). */
 export type MobileFieldPlacement = "title" | "subtitle" | "meta" | "badge" | "hidden" | "detail";
 
-/** Built-in aggregation functions for grouping and footer totals. */
-export type AggregationKind = "sum" | "avg" | "min" | "max" | "count" | "uniqueCount";
-
-/** A custom aggregation: receives the column's values for the group's leaf rows. */
-export type AggregationFunction = (values: unknown[]) => unknown;
-
-/* ---- Editing (types only: the behaviour lives in data-table-editing / data-table-grid) ---- */
-
-/** A message, several messages, or nothing (valid). Same shape as the Form family's. */
-export type CellValidationResult = string | readonly string[] | undefined | null | void;
-
-/**
- * Sync cell validator. Structurally the same as the Form family's `Validator`, so its
- * built-ins (`required()`, `min(0)`, `maxLength(40)`) can be passed straight in.
- */
-export type CellValidator<TValue = unknown, TData = unknown> = (
-  value: TValue,
-  row: TData,
-) => CellValidationResult;
-
-/** Async cell validator: aborted when the user edits again or leaves the cell. */
-export type AsyncCellValidator<TValue = unknown, TData = unknown> = (
-  value: TValue,
-  context: { signal: AbortSignal; row: TData },
-) => Promise<CellValidationResult>;
-
-/** Any Standard Schema (Zod 3.24+, Valibot, ArkType), typed locally like the Form family. */
-export interface StandardSchemaLike {
-  readonly "~standard": {
-    readonly version: 1;
-    readonly vendor: string;
-    readonly validate: (
-      value: unknown,
-    ) =>
-      | { readonly value?: unknown; readonly issues?: readonly { readonly message: string }[] }
-      | Promise<{
-          readonly value?: unknown;
-          readonly issues?: readonly { readonly message: string }[];
-        }>;
-  };
-}
-
-export interface CellEditorOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
-}
-
-/** Props every editor receives (built-in, injected through `editors`, or `type: "custom"`). */
-export interface CellEditorRenderProps<TValue = unknown, TData = unknown> {
-  value: TValue;
-  onChange: (value: TValue) => void;
-  /** Commit, optionally with a value (select / date editors commit on choose). */
-  commit: (value?: TValue) => void;
-  cancel: () => void;
-  row: TData;
-  columnId: string;
-  /** Accessible name for the control: "Quantity, Widget". */
-  label: string;
-  invalid: boolean;
-  /** Id of the error message element, for aria-describedby / aria-errormessage. */
-  errorId?: string;
-  /** The editor's own config from the column meta. */
-  config: CellEditorConfig<TData>;
-  /** Put this on the control: the grid focuses it when editing starts. */
-  autoFocus: boolean;
-  /** Set when editing started by typing a character (the draft already holds it). */
-  startedByTyping: boolean;
-}
-
-interface CellEditorCommon<TData> {
-  /**
-   * Write the edited value into a row (immutable). Default: `{ ...row, [columnId]: value }`,
-   * which only fits plain objects whose key matches the column id.
-   */
-  setValue?: (row: TData, value: unknown) => TData;
-  /** Turn pasted text into a value. Default: per editor type. */
-  parse?: (text: string) => unknown;
-  /** Per-row edit permission for this column. */
-  getCanEdit?: (row: TData) => boolean;
-}
-
-export type CellEditorConfig<TData = unknown> = CellEditorCommon<TData> &
-  (
-    | { type: "text"; placeholder?: string; maxLength?: number }
-    | { type: "number"; min?: number; max?: number; step?: number }
-    | { type: "select"; options: CellEditorOption[] }
-    | {
-        type: "combobox";
-        options?: CellEditorOption[];
-        /** Async options (aborted when the query changes). */
-        loadOptions?: (query: string, context: { signal: AbortSignal }) => Promise<CellEditorOption[]>;
-        /** Accept text that matches no option. */
-        freeSolo?: boolean;
-      }
-    | { type: "date"; min?: string; max?: string }
-    | { type: "boolean" }
-    | { type: "custom"; render: (props: CellEditorRenderProps<unknown, TData>) => React.ReactNode }
-  );
-
-export type CellEditorType = CellEditorConfig["type"];
-
 /** Extra per-column metadata the table reads (alignment, export, filter type). */
 export interface MotifColumnMeta {
   align?: ColumnAlign;
@@ -148,8 +46,8 @@ export interface MotifColumnMeta {
   /** Short label for the column, used by filter chips and the view menu. */
   label?: string;
   /**
-   * Text for a value outside a cell renderer: aggregates, footer totals, copy ("formatted"),
-   * cards. Presets set it to their own Intl formatter.
+   * Text for a value outside a cell renderer (`formatColumnValue`). Presets set it to their
+   * own Intl formatter.
    */
   format?: (value: unknown, locale: string | undefined) => string;
   /** Default pin side when `useDataTable({ enableColumnPinning: true })`. */
@@ -160,16 +58,6 @@ export interface MotifColumnMeta {
   headerMenu?: boolean;
   /** Placement on a mobile card. Default: "meta" for the first few columns, "detail" after. */
   mobile?: MobileFieldPlacement;
-  /** Aggregation for group rows and footer totals. */
-  aggregation?: AggregationKind | AggregationFunction;
-  /**
-   * Make the column editable in grid mode. Stored untyped: prefer the presets' typed `editor`
-   * / `validate` options, which write these fields for you.
-   */
-  editor?: CellEditorConfig<unknown>;
-  validate?: CellValidator | readonly CellValidator[];
-  validateAsync?: AsyncCellValidator;
-  schema?: StandardSchemaLike;
 }
 
 /** Options every preset accepts. */
@@ -193,43 +81,12 @@ export interface BaseColumnOptions<TData, TValue> {
   maxSize?: number;
   /** Allow hiding from the view options. Default true. */
   enableHiding?: boolean;
-  /** Editing (grid mode). Typed against the row here; stored untyped in meta. */
-  editor?: CellEditorConfig<TData>;
-  validate?: CellValidator<TValue, TData> | readonly CellValidator<TValue, TData>[];
-  validateAsync?: AsyncCellValidator<TValue, TData>;
-  schema?: StandardSchemaLike;
-  /** Group-row and footer aggregation. */
-  aggregation?: AggregationKind | AggregationFunction;
   /** Mobile card placement. */
   mobile?: MobileFieldPlacement;
   /** Default pin side. */
   pin?: ColumnPin;
   /** Show the header menu. */
   headerMenu?: boolean;
-}
-
-/** TanStack's built-in aggregation names, keyed by ours. */
-const AGGREGATION_FN: Record<AggregationKind, string> = {
-  sum: "sum",
-  avg: "mean",
-  min: "min",
-  max: "max",
-  count: "count",
-  uniqueCount: "uniqueCount",
-};
-
-/** The column-def fields a preset contributes for aggregation. */
-function aggregationDef<TData>(
-  aggregation: AggregationKind | AggregationFunction | undefined,
-): Partial<ColumnDef<TData, unknown>> {
-  if (!aggregation) return {};
-  if (typeof aggregation === "function") {
-    return {
-      aggregationFn: (columnId, leafRows) =>
-        aggregation(leafRows.map((row) => row.getValue(columnId))),
-    } as Partial<ColumnDef<TData, unknown>>;
-  }
-  return { aggregationFn: AGGREGATION_FN[aggregation] } as Partial<ColumnDef<TData, unknown>>;
 }
 
 const EMPTY = "—";
@@ -259,11 +116,6 @@ function baseColumn<TData, TValue>(
 ): ColumnDef<TData, unknown> {
   // Day 16 options are copied into meta only when given, so a Day 15 column def is unchanged.
   const day16: Partial<MotifColumnMeta> = {};
-  if (options.editor) day16.editor = options.editor as unknown as CellEditorConfig<unknown>;
-  if (options.validate) day16.validate = options.validate as unknown as CellValidator;
-  if (options.validateAsync) day16.validateAsync = options.validateAsync as unknown as AsyncCellValidator;
-  if (options.schema) day16.schema = options.schema;
-  if (options.aggregation) day16.aggregation = options.aggregation;
   if (options.mobile) day16.mobile = options.mobile;
   if (options.pin) day16.pin = options.pin;
   if (options.headerMenu !== undefined) day16.headerMenu = options.headerMenu;
@@ -282,13 +134,12 @@ function baseColumn<TData, TValue>(
     accessorFn: (row: TData) => emptyToUndefined(options.accessor(row)),
     enableSorting: options.enableSorting ?? true,
     meta: { label: options.header, ...meta, ...day16, ...options.meta } satisfies MotifColumnMeta,
-    ...aggregationDef<TData>(options.aggregation ?? options.meta?.aggregation),
     ...sizing,
     ...extra,
   } as ColumnDef<TData, unknown>;
 }
 
-/** Plain text for any value: what copy, cards and aggregates fall back to. */
+/** Plain text for any value: what `formatColumnValue` falls back to. */
 export function formatPlainValue(value: unknown): string {
   if (value === undefined || value === null) return "";
   if (Array.isArray(value)) return value.map(formatPlainValue).join(", ");
@@ -302,7 +153,7 @@ export function formatPlainValue(value: unknown): string {
 
 /**
  * A column's value as display text, through its preset formatter when it has one
- * (`meta.format`), else plain text. Used for aggregates, footer totals, cards and copy.
+ * (`meta.format`), else plain text. For text outside a cell renderer (exports, custom UIs).
  */
 export function formatColumnValue(
   column: { columnDef: { meta?: unknown } },
@@ -406,7 +257,7 @@ function numericLike<TData>(
     {
       align: "numeric",
       filterType: "number-range",
-      // Aggregates have no row, so a per-row currency falls back to the column format's own.
+      // Formatting outside a cell has no row, so a per-row currency falls back to the column format's own.
       format: (value, locale) => {
         const n = typeof value === "number" ? value : Number(value);
         return Number.isFinite(n) ? new Intl.NumberFormat(options.locale ?? locale, format).format(n) : "";
@@ -675,6 +526,94 @@ export function tagsColumn<TData>(options: TagsColumnOptions<TData>): ColumnDef<
 }
 
 /* -------------------------------------------------------------------------------------------------
+ * Sparkline (render prop: the Sparkline family draws it)
+ * -----------------------------------------------------------------------------------------------*/
+
+/** How a sparkline column sorts: by the last value, last − first, the sum, or your own key. */
+export type SparklineSortBy =
+  | "last"
+  | "change"
+  | "sum"
+  | ((values: readonly (number | null)[]) => number | null | undefined);
+
+export interface SparklineColumnOptions<TData>
+  extends BaseColumnOptions<TData, readonly (number | null | undefined)[] | null | undefined> {
+  /** Draw the series, usually `<Sparkline data={values} />` from the Sparkline family. */
+  render: (values: readonly (number | null)[], row: TData) => React.ReactNode;
+  /**
+   * Sort key. `"last"` (default): the latest value. `"change"`: last − first (absolute, in the
+   * series' unit). `"sum"`: the total. A row without a key (no values, or one value for
+   * `"change"`) sorts with the empty values, at the end in both directions.
+   */
+  sortBy?: SparklineSortBy;
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** The finite-or-null values of a series (anything else is a gap). */
+function sparklineValues(values: readonly (number | null | undefined)[] | null | undefined): (number | null)[] {
+  return (values ?? []).map(finiteOrNull);
+}
+
+/** A series' sort key, or `undefined` when it has none (so the engine pins it at the end). */
+export function sparklineSortKey(
+  values: readonly (number | null | undefined)[] | null | undefined,
+  sortBy: SparklineSortBy = "last",
+): number | undefined {
+  const series = sparklineValues(values);
+  if (typeof sortBy === "function") {
+    const key = sortBy(series);
+    return typeof key === "number" && Number.isFinite(key) ? key : undefined;
+  }
+  const present = series.filter((v): v is number => v !== null);
+  if (present.length === 0) return undefined;
+  if (sortBy === "sum") return present.reduce((sum, v) => sum + v, 0);
+  if (sortBy === "change") {
+    if (present.length < 2) return undefined;
+    return (present[present.length - 1] as number) - (present[0] as number);
+  }
+  return present[present.length - 1];
+}
+
+/**
+ * A trend column. The column's *value* is the sort key (so the engine sorts it numerically and
+ * keeps rows without data at the end in both directions); the cell reads the whole series from
+ * the row and hands it to `render` — pass the Sparkline family there. The data-table family
+ * therefore gains **no** dependency on Sparkline: the consumer brings it only when used.
+ *
+ * Centred, excluded from the global search (a list of numbers is not something people type),
+ * and exported to CSV as the comma-joined series (gaps as empty entries).
+ */
+export function sparklineColumn<TData>(options: SparklineColumnOptions<TData>): ColumnDef<TData, unknown> {
+  const sortBy = options.sortBy ?? "last";
+  return baseColumn(
+    { ...options, size: options.size ?? 140 },
+    {
+      accessorFn: (row: TData) => sparklineSortKey(options.accessor(row), sortBy),
+      sortingFn: "motifNumber" as SortingFnOption<TData>,
+      enableGlobalFilter: false,
+      cell: ({ row }) => {
+        const values = sparklineValues(options.accessor(row.original));
+        if (values.every((v) => v === null)) return <Empty text={options.emptyText} />;
+        return options.render(values, row.original);
+      },
+    },
+    {
+      align: "center",
+      excludeFromSearch: true,
+      exportValue: (row) =>
+        sparklineValues(options.accessor(row as TData))
+          .map((v) => (v === null ? "" : String(v)))
+          .join(","),
+      format: (value, locale) =>
+        typeof value === "number" && Number.isFinite(value) ? new Intl.NumberFormat(locale).format(value) : "",
+    },
+  );
+}
+
+/* -------------------------------------------------------------------------------------------------
  * Link
  * -----------------------------------------------------------------------------------------------*/
 
@@ -750,9 +689,8 @@ export function actionsColumn<TData>(
     enableSorting: false,
     enableGlobalFilter: false,
     // Day 16: a structural column. These only take effect when the matching features are on
-    // (pinning, hiding, grouping), so a Day 15 table renders exactly as before.
+    // (pinning, hiding, resizing), so a Day 15 table renders exactly as before.
     enableHiding: false,
-    enableGrouping: false,
     enableResizing: false,
     cell: ({ row }) => options.render(row.original),
     meta: {
@@ -829,8 +767,7 @@ export function IndeterminateCheckbox({
 
 /**
  * The leading selection column: a header checkbox (page or all, with a mixed state) and one
- * checkbox per row. With tree data, a parent shows the mixed state when some of its children
- * are selected (`useDataTable({ selectSubRows })` decides whether selecting it selects them).
+ * checkbox per row.
  *
  * Structural: pinned to the start by default, never hidden, reordered, sorted or exported.
  */
@@ -843,7 +780,6 @@ export function selectionColumn<TData>(
     enableSorting: false,
     enableHiding: false,
     enableGlobalFilter: false,
-    enableGrouping: false,
     enableResizing: false,
     size: 44,
     header: ({ table }) => {
@@ -908,7 +844,7 @@ export function getTableMeta(table: { options: { meta?: unknown } }): DataTableM
   return (table.options.meta as DataTableMeta | undefined) ?? {};
 }
 
-/** A row's spoken name ("Show details for Zoë Ames"). Falls back to its id. */
+/** A row's spoken name ("Select Zoë Ames"). Falls back to its id. */
 export function getRowLabel(
   table: { options: { meta?: unknown } },
   original: unknown,

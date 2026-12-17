@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogBody,
@@ -33,7 +33,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/registry/ui/sheet";
-import { ProfileHoverCard } from "@/registry/ui/hover-card";
 import {
   Popover,
   PopoverClose,
@@ -51,7 +50,6 @@ import { usePlaygroundSettings } from "@/playground/lib/settings";
 import {
   BASE_LATENCY_MS,
   SLOW_NETWORK_MS,
-  placeholderImage,
   useMockRequest,
 } from "@/playground/lib/mock";
 import { usePortalScope } from "./portal-scope";
@@ -419,12 +417,6 @@ function SlowActivity() {
   );
 }
 
-const LAB_PEOPLE = [
-  { id: "ada", name: "Ada Lovelace", handle: "@ada", bio: "Poetical science." },
-  { id: "grace", name: "Grace Hopper", handle: "@grace", bio: "Compilers and COBOL." },
-  { id: "alan", name: "Alan Turing", handle: "@alan", bio: "Can machines think?" },
-];
-
 /** Every async path in one place, driven by the header's Slow network / Fail requests toggles. */
 export function AsyncLab() {
   const scope = usePortalScope();
@@ -440,24 +432,6 @@ export function AsyncLab() {
       );
     });
 
-  const loadProfile = useCallback(
-    (key: string, signal: AbortSignal) =>
-      new Promise<{ name: string; handle: string; bio: string; avatarSrc: string }>(
-        (resolve, reject) => {
-          const timer = window.setTimeout(() => {
-            const person = LAB_PEOPLE.find((p) => p.id === key);
-            if (failNetwork || !person) reject(new Error("Request failed (simulated)"));
-            else resolve({ ...person, avatarSrc: placeholderImage(key, 96, 96) });
-          }, latency);
-          signal.addEventListener("abort", () => {
-            window.clearTimeout(timer);
-            reject(new DOMException("Aborted", "AbortError"));
-          });
-        },
-      ),
-    [failNetwork, latency],
-  );
-
   return (
     <PreviewFrame
       title="Async lab"
@@ -468,7 +442,6 @@ export function AsyncLab() {
         {steps([
           "Dialog: the body shows a skeleton (aria-busy) while loading, an alert with Retry on failure. Close it mid-load: no warning, no late update.",
           "Async confirm: the action shows its pending label, Esc is ignored while pending, a failure keeps the dialog open with the error announced.",
-          "Hover cards: move quickly across the names; only the last one’s profile shows. Close mid-load: the request is aborted.",
         ])}
         <div className="flex flex-wrap items-center gap-3">
           <Dialog>
@@ -513,24 +486,6 @@ export function AsyncLab() {
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <p className="text-sm">
-          Reviewers:{" "}
-          {LAB_PEOPLE.map((person, index) => (
-            <span key={person.id}>
-              {index > 0 && ", "}
-              <ProfileHoverCard
-                href={`#user-${person.id}`}
-                profileKey={person.id}
-                loadProfile={loadProfile}
-                openDelay={250}
-                contentProps={{ dir: scope.dir }}
-                className={scope.className}
-              >
-                {person.handle}
-              </ProfileHoverCard>
-            </span>
-          ))}
-        </p>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           Last result: {log}
         </p>

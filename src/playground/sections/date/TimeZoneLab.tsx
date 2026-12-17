@@ -1,246 +1,23 @@
-import { useMemo, useState } from "react";
-import { TimeZoneSelect, type TimeZoneGroupBy } from "@/registry/ui/time-zone-select";
+import { useState } from "react";
 import { Countdown, RelativeTime, TimeDisplay } from "@/registry/ui/time-display";
-import {
-  formatOffset,
-  getLocalTimeZone,
-  getOffset,
-  getTimeZoneName,
-} from "@/lib/timezone";
+import { formatOffset, getLocalTimeZone, getOffset } from "@/lib/timezone";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from "@/lib/datetime";
 import { TICK_MINUTE, useTicker } from "@/lib/use-ticker";
 import { PreviewFrame } from "@/playground/components/PreviewFrame";
 import { RenderProbe } from "@/playground/components/RenderProbe";
-import { Segmented, type SegmentedOption } from "@/playground/components/Segmented";
+import { Segmented } from "@/playground/components/Segmented";
 import { Switch } from "@/playground/components/Switch";
-import { DebugValue } from "./DebugValue";
 
 /**
- * The time-zone lab.
+ * The live-time lab.
  *
- * Three things are on trial here, and each one is a claim the family makes that is easy to assert
- * in a test and hard to believe until you can see it:
- *
- * 1. **A zone picker is only usable if search covers more than the identifier.** Nobody types
- *    "Asia/Kolkata"; they type "Kolkata", or "+05:30", or the region they are scrolling past.
- *    `TimeZoneSearchExamples` lists the forms that genuinely match, each one verified against
- *    `buildTimeZoneOption`'s keyword list rather than guessed at.
- * 2. **Offsets move.** Every label shows the offset *at the reference instant*, which is why the
- *    debug panel prints the offset next to the zone rather than treating it as a property of it.
- * 3. **One ticker for every live clock on the page.** `WorldClockDemo` puts six of them side by
- *    side under a `RenderProbe`: the commit count rises once a minute, not six times.
+ * **One ticker for every live clock on the page.** `WorldClockDemo` puts seven of them side by
+ * side under a `RenderProbe`: the commit count rises once a minute, not seven times.
+ * `RelativeTimeDemo` walks every rung of the relative-time unit ladder on the same shared ticker.
  */
 
 /* -------------------------------------------------------------------------------------------------
- * 1. The select
- * -----------------------------------------------------------------------------------------------*/
-
-const GROUP_BY: SegmentedOption<TimeZoneGroupBy>[] = [
-  { value: "region", label: "Region" },
-  { value: "offset", label: "Offset" },
-  { value: "none", label: "Flat" },
-];
-
-/** A plausible "recently used" list, so the pinned group has something in it on any host. */
-const RECENT_ZONES = ["Asia/Kolkata", "America/New_York", "Europe/London"];
-
-export function TimeZoneSelectLab() {
-  const [groupBy, setGroupBy] = useState<TimeZoneGroupBy>("region");
-  const [showCurrentTime, setShowCurrentTime] = useState(true);
-  const [showDetected, setShowDetected] = useState(true);
-  const [showRecent, setShowRecent] = useState(true);
-  const [value, setValue] = useState<string | null>("Asia/Kolkata");
-
-  /**
-   * The debug panel's own clock. It is subscribed here rather than inside `DebugValue`, for the
-   * same reason the select subscribes at list level: one subscription re-renders this component,
-   * which re-renders the three lines below it.
-   */
-  const tick = useTicker(TICK_MINUTE, value !== null);
-  const referenceMs = tick !== 0 ? tick : Date.now();
-
-  const detected = useMemo(() => getLocalTimeZone(), []);
-
-  const offsetMinutes = value === null ? null : getOffset(referenceMs, value);
-
-  return (
-    <PreviewFrame
-      title="Time zone select"
-      description="A searchable, virtualized picker over every zone the host knows. Search covers the city, the region, the id, the abbreviation and the offset — none of which is the thing it is named after."
-      controls={
-        <>
-          <Segmented label="Group by" options={GROUP_BY} value={groupBy} onChange={setGroupBy} />
-          <Switch
-            label="Current time column"
-            checked={showCurrentTime}
-            onChange={setShowCurrentTime}
-          />
-          <Switch label="Detected zone" checked={showDetected} onChange={setShowDetected} />
-          <Switch label="Recent zones" checked={showRecent} onChange={setShowRecent} />
-        </>
-      }
-      meta="src/registry/ui/time-zone-select/time-zone-select.tsx"
-    >
-      <div className="flex w-full max-w-md flex-col gap-4">
-        <RenderProbe label="TimeZoneSelect">
-          <TimeZoneSelect
-            value={value}
-            onValueChange={setValue}
-            groupBy={groupBy}
-            showCurrentTime={showCurrentTime}
-            showDetected={showDetected}
-            recentZones={showRecent ? RECENT_ZONES : []}
-            locale="en-US"
-            name="zone"
-            inputProps={{ "aria-label": "Time zone" }}
-          />
-        </RenderProbe>
-
-        <div className="rounded-md border border-border p-3">
-          <h4 className="mb-2 text-sm font-medium">Selection</h4>
-          <DebugValue label="IANA id (submitted)" value={value ?? "(none)"} />
-          <DebugValue
-            label="Offset now"
-            value={offsetMinutes === null ? "—" : formatOffset(offsetMinutes, { utcPrefix: true })}
-          />
-          <DebugValue
-            label="Local time there"
-            value={value === null ? "—" : formatZoneClock(referenceMs, value)}
-          />
-          <DebugValue
-            label="Zone name"
-            value={
-              value === null
-                ? "—"
-                : getTimeZoneName(referenceMs, value, { locale: "en-US", style: "longGeneric" })
-            }
-          />
-          <DebugValue label="Your detected zone" value={detected} />
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          The offset is printed from the clock, not stored with the zone: &ldquo;Eastern Time&rdquo;
-          is UTC&minus;05:00 in January and UTC&minus;04:00 in July, so a label that bakes one in is
-          wrong for half the year.
-        </p>
-      </div>
-    </PreviewFrame>
-  );
-}
-
-/** The zone's current wall clock, for the debug panel only. */
-function formatZoneClock(instant: number, timeZone: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(instant);
-  } catch {
-    return "—";
-  }
-}
-
-/* -------------------------------------------------------------------------------------------------
- * 2. What you can type into it
- * -----------------------------------------------------------------------------------------------*/
-
-interface SearchForm {
-  form: string;
-  /** The literal string to retype into the select. */
-  example: string;
-  /** What it finds, and why it matches. */
-  finds: string;
-}
-
-/**
- * Every row below was checked against `buildTimeZoneOption`'s keyword list and run through
- * `rankItems` with the component's default `contains` mode, not assumed from the prop docs.
- *
- * The keyword list is what makes these work: `@/lib/filter` matches keywords but never highlights
- * them, so "+05:30" finds Kolkata while the visible label stays the clean
- * "(UTC+05:30) India Standard Time · Kolkata".
- */
-const SEARCH_FORMS: SearchForm[] = [
-  {
-    form: "City",
-    example: "Kolkata",
-    finds: "Asia/Kolkata — the city segment of the id, underscores already replaced.",
-  },
-  {
-    form: "Region",
-    example: "Europe",
-    finds: "Every European zone — the region segment, which is also the group heading.",
-  },
-  {
-    form: "Zone id",
-    example: "America/New_York",
-    finds: "America/New_York exactly — the raw id is a keyword, slash and underscore included.",
-  },
-  {
-    form: "Abbreviation",
-    example: "EST",
-    finds:
-      "All 45 US Eastern zones — the short name at the reference instant. See the caveat below.",
-  },
-  {
-    form: "Offset",
-    example: "+05:30",
-    finds: "Asia/Kolkata and Asia/Colombo — the padded offset form.",
-  },
-  {
-    form: "Offset (unpadded)",
-    example: "+5:30",
-    finds: "The same two — people type both forms, so both are keywords.",
-  },
-  {
-    form: "Offset (prefixed)",
-    example: "GMT+05:30",
-    finds: "The same two again — UTC… and GMT… prefixes are keywords too.",
-  },
-  {
-    form: "Long name",
-    example: "India Standard Time",
-    finds: "Asia/Kolkata and Asia/Colombo — multi-word, matched across the whole label.",
-  },
-  {
-    form: "Diacritic-insensitive",
-    example: "Sao Paulo",
-    finds: "America/Sao_Paulo — folding is NFD + strip marks, so “São” matches too.",
-  },
-];
-
-export const TimeZoneSearchExamples = (
-  <section className="rounded-lg border border-border p-4">
-    <h3 className="text-sm font-semibold">What you can type (retype these into the select)</h3>
-    <p className="mt-1 text-xs text-muted-foreground">
-      A user looking for their own zone types one of these, and almost never the identifier. Every
-      example was run through the component&apos;s own ranking before it was listed here.
-    </p>
-    <ul className="mt-3 space-y-2">
-      {SEARCH_FORMS.map((entry) => (
-        <li key={entry.form} className="text-xs">
-          <span className="text-muted-foreground">{entry.form}</span>{" "}
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono">{entry.example}</span>
-          <span className="ms-2 text-muted-foreground">{entry.finds}</span>
-        </li>
-      ))}
-    </ul>
-    <p className="mt-3 text-xs text-muted-foreground">
-      <strong>Abbreviation caveat.</strong> The abbreviation is whatever{" "}
-      <code className="font-mono">Intl</code> gives for the zone at the reference instant, and thin
-      CLDR data falls back to an offset form: on Node, <code className="font-mono">Asia/Kolkata</code>{" "}
-      reports <code className="font-mono">GMT+5:30</code> rather than{" "}
-      <code className="font-mono">IST</code>, so typing <code className="font-mono">IST</code> finds
-      Istanbul (a label substring) before it finds India. Browsers with full CLDR do better. Ranking
-      is also by score, not by fame: <code className="font-mono">EST</code> matches all 45 Eastern
-      zones through the keyword, and New York sits in that list rather than at the top of it.
-    </p>
-  </section>
-);
-
-/* -------------------------------------------------------------------------------------------------
- * 3. The world clock — the one-ticker acceptance criterion, made visible
+ * 1. The world clock — the one-ticker acceptance criterion, made visible
  * -----------------------------------------------------------------------------------------------*/
 
 interface Clock {
@@ -330,7 +107,7 @@ export function WorldClockDemo() {
 }
 
 /* -------------------------------------------------------------------------------------------------
- * 4. Relative time and countdowns
+ * 2. Relative time and countdowns
  * -----------------------------------------------------------------------------------------------*/
 
 interface Distance {

@@ -18,22 +18,21 @@ import {
 } from "@/lib/datetime";
 import { fromInstant, getLocalTimeZone } from "@/lib/timezone";
 import { pickerButtonClassName } from "@/lib/date-picker-core";
-import { readingOf, useDateTimePicker } from "./date-time-picker";
+import { useDateTimePicker } from "./date-time-picker";
 
 /**
- * The reminder case: a **plain** picker (the value is a wall clock) with the shortcuts people
- * actually use.
+ * The reminder case: the picker's wall-clock value with the shortcuts people actually use.
  *
  * **Why a reminder is a wall clock and not an instant.** "Remind me tomorrow at 9" means 9am
  * wherever I am when tomorrow comes. Stored as an instant, a reminder set in London and read in
  * Tokyo fires at 17:00 — and a reminder set the week before a clock change fires an hour early,
- * which is precisely the behaviour that makes people stop trusting reminders. So this variant sets
- * no `timeZone` and the value stays a `PlainDateTime`.
+ * which is precisely the behaviour that makes people stop trusting reminders. DateTimePicker's
+ * value is a `PlainDateTime`, which is exactly that.
  *
  * **Why presets rather than a time list.** Nobody picking a reminder scrolls to 09:00; they click
  * "Tomorrow 9 AM". The presets below are the four that cover most of it, all computed from the
- * picker's own `today` so they are correct in whatever zone the picker was configured with, and
- * all of them pure arithmetic on `PlainDate` / `PlainDateTime` — no `Date` in the maths.
+ * picker's own `today`, and all of them pure arithmetic on `PlainDate` / `PlainDateTime` — no
+ * `Date` in the maths.
  */
 
 /* -------------------------------------------------------------------------------------------------
@@ -46,8 +45,7 @@ export interface ReminderPreset {
   /**
    * The reminder, from the picker's `today` and the current clock reading.
    *
-   * `now` is the current wall clock in the picker's zone, so "in 1 hour" is an hour from the
-   * picker's now, not the viewer's — the same rule DatePicker's presets follow for `today`.
+   * `now` is the current wall clock, read once per render so every preset agrees about it.
    */
   getValue: (context: { today: PlainDate; now: PlainDateTime }) => PlainDateTime;
 }
@@ -122,17 +120,17 @@ export function ReminderPresets({
 }: ReminderPresetsProps) {
   const ctx = useDateTimePicker("ReminderPresets");
 
-  // The current wall clock in the picker's zone. Read once per render rather than per preset, so
-  // every button in one render agrees about what "now" is.
+  // The current wall clock. Read once per render rather than per preset, so every button in one
+  // render agrees about what "now" is.
   const now = React.useMemo(
-    () => fromInstant(Date.now(), ctx.timeZone ?? getLocalTimeZone()).dateTime,
+    () => fromInstant(Date.now(), getLocalTimeZone()).dateTime,
     // `ctx.today` changes at most once a day and is what makes this re-read; a per-render
     // Date.now() would otherwise keep every preset's label churning.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx.timeZone, ctx.today.year, ctx.today.month, ctx.today.day],
+    [ctx.today.year, ctx.today.month, ctx.today.day],
   );
 
-  const current = readingOf(ctx.displayValue);
+  const current = ctx.displayValue;
 
   return (
     <div
@@ -204,8 +202,7 @@ export interface UseReminderPickerOptions {
 }
 
 /**
- * The constraints that make a picker suit a reminder: no past times, a 15-minute grid, and no
- * `timeZone` (so the value stays a wall clock).
+ * The constraints that make a picker suit a reminder: no past times and a 15-minute grid.
  *
  * Returns props to spread on `<DateTimePicker>`.
  */

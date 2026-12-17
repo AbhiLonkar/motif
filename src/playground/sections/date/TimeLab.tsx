@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { TimeField, type TimeFieldValidation } from "@/registry/ui/time-field";
-import { TimeRangePicker, type TimeRangeValue } from "@/registry/ui/time-range-picker";
 import { LocaleProvider } from "@/lib/locale";
 import { plainTime, toISOTime, type PlainTime } from "@/lib/datetime";
 import {
@@ -177,53 +176,5 @@ function TwelveHourEdgeCases({ locale }: { locale: string }) {
         </tbody>
       </table>
     </div>
-  );
-}
-
-/** The range picker, wired to a real TimeField — the render prop the family documents. */
-export function TimeRangeLab() {
-  const [overnight, setOvernight] = useState(true);
-  const [range, setRange] = useState<TimeRangeValue>({
-    start: plainTime(22, 0),
-    end: plainTime(2, 0),
-  });
-
-  return (
-    <PreviewFrame
-      title="Time range"
-      description="Start and end with order, duration and the overnight rule. 22:00 to 02:00 is four hours, not minus twenty."
-      controls={<Switch label="Allow overnight" checked={overnight} onChange={setOvernight} />}
-      meta="src/registry/ui/time-range-picker/time-range-picker.tsx"
-    >
-      <div className="flex w-full flex-col gap-4">
-        <TimeRangePicker
-          value={range}
-          onValueChange={setRange}
-          allowOvernight={overnight}
-          name="shift"
-          renderField={(props) => (
-            <TimeField
-              value={props.value}
-              onValueChange={props.onValueChange}
-              aria-label={props["aria-label"]}
-              granularity={props.granularity}
-              hourCycle={props.hourCycle}
-              locale={props.locale}
-              step={props.step}
-              disabled={props.disabled}
-              readOnly={props.readOnly}
-              required={props.required}
-              invalid={props.invalid}
-            />
-          )}
-        />
-
-        <div className="rounded-md border border-border p-3">
-          <h4 className="mb-2 text-sm font-medium">Submitted</h4>
-          <DebugValue label="shift.start" value={range.start ? toISOTime(range.start) : "(empty)"} />
-          <DebugValue label="shift.end" value={range.end ? toISOTime(range.end) : "(empty)"} />
-        </div>
-      </div>
-    </PreviewFrame>
   );
 }

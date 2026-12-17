@@ -1,14 +1,10 @@
 import { useState, type ReactNode } from "react";
 import {
-  MaskedInput,
   NumberInput,
   OTPInput,
   TagsInput,
   inputMeta,
-  maskPlaceholder,
-  maskPresets,
   type InputSize,
-  type MaskPreset,
 } from "@/registry/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/registry/ui/field";
 import type { RegistryVariant } from "@/registry/types";
@@ -348,81 +344,6 @@ export function TagsDemo() {
           <FieldDescription>
             Space, comma or semicolon also add. Invalid emails stay to fix.
           </FieldDescription>
-        </Field>
-      </Grid>
-    </PreviewFrame>
-  );
-}
-
-/* ------------------------------------------------------------------------------------------------
- * MaskedInput
- * ----------------------------------------------------------------------------------------------*/
-
-const presetOptions: readonly SegmentedOption<MaskPreset>[] = (
-  Object.keys(maskPresets) as MaskPreset[]
-).map((key) => ({ value: key, label: key }));
-
-export function MaskedDemo() {
-  const meta = variantMeta("masked");
-  const [size, setSize] = useState<InputSize>("md");
-  const [state, setState] = useState<FieldState>("default");
-  const [preset, setPreset] = useState<MaskPreset>("phone");
-  const [values, setValues] = useState({ raw: "", formatted: "" });
-  const [custom, setCustom] = useState({ raw: "", formatted: "" });
-
-  return (
-    <PreviewFrame
-      title={meta.title}
-      description={`${meta.description} Type a full value, then move the caret into the middle and type or delete.`}
-      meta={meta.file}
-      previewClassName="block"
-      controls={
-        <>
-          <Segmented label="Size" value={size} options={sizeOptions} onChange={setSize} />
-          <Segmented label="State" value={state} options={stateOptions} onChange={setState} />
-          <Segmented
-            label="Preset"
-            value={preset}
-            options={presetOptions}
-            onChange={(next) => {
-              setPreset(next);
-              setValues({ raw: "", formatted: "" });
-            }}
-          />
-        </>
-      }
-    >
-      <Grid>
-        <Field {...fieldStateProps(state, "Enter a complete value.")}>
-          <FieldLabel>{`Preset “${preset}”`}</FieldLabel>
-          <MaskedInput
-            key={preset}
-            size={size}
-            mask={preset}
-            placeholder={maskPlaceholder(preset)}
-            name="masked"
-            rawName="maskedRaw"
-            onValueChange={(raw, formatted) => setValues({ raw, formatted })}
-          />
-          <FieldDescription>{`Mask: ${maskPresets[preset]}`}</FieldDescription>
-          <FieldError />
-          <Readout>
-            raw: {JSON.stringify(values.raw)} · formatted: {JSON.stringify(values.formatted)}
-          </Readout>
-        </Field>
-
-        <Field>
-          <FieldLabel>Custom mask “aa-9999” (letters + digits)</FieldLabel>
-          <MaskedInput
-            size={size}
-            mask="aa-9999"
-            placeholder={maskPlaceholder("aa-9999")}
-            autoCapitalize="characters"
-            onValueChange={(raw, formatted) => setCustom({ raw, formatted })}
-          />
-          <Readout>
-            raw: {JSON.stringify(custom.raw)} · formatted: {JSON.stringify(custom.formatted)}
-          </Readout>
         </Field>
       </Grid>
     </PreviewFrame>

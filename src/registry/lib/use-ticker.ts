@@ -3,7 +3,7 @@ import * as React from "react";
 /**
  * One timer for every live clock on the page.
  *
- * **Why a registry at module level.** A TimeZoneSelect showing the current time beside four
+ * **Why a registry at module level.** A zone list showing the current time beside four
  * hundred zones, plus a dozen `RelativeTime`s, is four hundred and twelve `setInterval`s if each
  * component runs its own — four hundred and twelve wake-ups a minute, four hundred and twelve
  * timers to clean up, and four hundred and twelve chances to leak one. It is also four hundred and

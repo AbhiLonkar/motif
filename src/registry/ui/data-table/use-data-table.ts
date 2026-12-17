@@ -5,8 +5,6 @@ import {
   getSortedRowModel,
   getPaginationRowModel,
   getFilteredRowModel,
-  getExpandedRowModel,
-  getGroupedRowModel,
   type ColumnDef,
   type SortingState,
   type PaginationState,
@@ -15,8 +13,6 @@ import {
   type VisibilityState,
   type ColumnSizingState,
   type ColumnPinningState,
-  type ExpandedState,
-  type GroupingState,
   type OnChangeFn,
   type Table as TanStackTable,
   type Row,
@@ -168,9 +164,9 @@ export interface DataTableColumnPinning {
 }
 
 /**
- * Day 16 column and row-structure state. Each piece is controllable exactly like the Day 15
- * ones (`value` / `defaultValue` / `onChange`), and all of it is opt-in: a table that passes
- * none of these renders and behaves as before.
+ * Day 16 column state. Each piece is controllable exactly like the Day 15 ones (`value` /
+ * `defaultValue` / `onChange`), and all of it is opt-in: a table that passes none of these
+ * renders and behaves as before.
  */
 export interface DataTableColumnStateOptions {
   columnVisibility?: VisibilityState;
@@ -188,14 +184,6 @@ export interface DataTableColumnStateOptions {
   columnPinning?: DataTableColumnPinning;
   defaultColumnPinning?: DataTableColumnPinning;
   onColumnPinningChange?: (pinning: DataTableColumnPinning) => void;
-
-  expanded?: ExpandedState;
-  defaultExpanded?: ExpandedState;
-  onExpandedChange?: (expanded: ExpandedState) => void;
-
-  grouping?: GroupingState;
-  defaultGrouping?: GroupingState;
-  onGroupingChange?: (grouping: GroupingState) => void;
 }
 
 /** The whole state, for the `onStateChange` convenience callback and the URL helpers. */
@@ -207,14 +195,12 @@ export interface DataTableState {
   globalFilter: string;
 }
 
-/** Column and structure state (Day 16), reported through `onColumnStateChange`. */
+/** Column state (Day 16), reported through `onColumnStateChange`. */
 export interface DataTableColumnState {
   columnVisibility: VisibilityState;
   columnOrder: string[];
   columnSizing: ColumnSizingState;
   columnPinning: DataTableColumnPinning;
-  expanded: ExpandedState;
-  grouping: GroupingState;
 }
 
 const EMPTY_PINNING: DataTableColumnPinning = { start: [], end: [] };
@@ -274,7 +260,7 @@ export interface UseDataTableOptions<TData>
 
   /* ---- Day 16 (all opt-in) ---- */
 
-  /** Called with the column / structure state whenever any part of it changes. */
+  /** Called with the column state whenever any part of it changes. */
   onColumnStateChange?: (state: DataTableColumnState) => void;
   /**
    * Paginate client rows. Default true (Day 15). Pass false for virtualized or infinite
@@ -292,21 +278,11 @@ export interface UseDataTableOptions<TData>
   columnResizeMode?: "onChange" | "onEnd";
   /** Apply each column's `meta.pin` as the initial pinning. Default false. */
   enableColumnPinning?: boolean;
-  /** Tree data: a row's children. */
-  getSubRows?: (row: TData, index: number) => TData[] | undefined;
-  /** Rows that can expand without sub-rows (detail panels, lazily loaded children). */
-  getRowCanExpand?: (row: Row<TData>) => boolean;
-  /** Tree selection: selecting a parent selects its children. Default true. */
-  selectSubRows?: boolean;
-  /** Group rows by `grouping` (client mode). Default: on when grouping state is used. */
-  enableGrouping?: boolean;
-  /** Paginate only top-level rows, so a page never splits a parent from its children. */
-  paginateExpandedRows?: boolean;
-  /** A row's spoken name, used in "Select …", "Show details for …" and editor labels. */
+  /** A row's spoken name, used in "Select …" and the card layout. */
   getRowLabel?: (row: TData) => string;
   /**
-   * Reset to page 1 when the data or sort changes (the engine default). Pass false for
-   * editable tables, so saving a cell does not jump back to the first page.
+   * Reset to page 1 when the data or sort changes (the engine default). Pass false when the
+   * app updates rows in place, so changing a row does not jump back to the first page.
    */
   autoResetPageIndex?: boolean;
 }
@@ -345,11 +321,6 @@ export function useDataTable<TData>({
   enableColumnResizing = false,
   columnResizeMode = "onChange",
   enableColumnPinning = false,
-  getSubRows,
-  getRowCanExpand,
-  selectSubRows = true,
-  enableGrouping,
-  paginateExpandedRows = false,
   getRowLabel,
   autoResetPageIndex,
   ...state
@@ -407,24 +378,12 @@ export function useDataTable<TData>({
       state.defaultColumnPinning ?? (enableColumnPinning ? pinningFromColumns(columns) : EMPTY_PINNING),
     onChange: state.onColumnPinningChange,
   });
-  const [expanded, setExpanded] = useControllableState<ExpandedState>({
-    value: state.expanded,
-    defaultValue: state.defaultExpanded ?? {},
-    onChange: state.onExpandedChange,
-  });
-  const [grouping, setGrouping] = useControllableState<GroupingState>({
-    value: state.grouping,
-    defaultValue: state.defaultGrouping ?? [],
-    onChange: state.onGroupingChange,
-  });
 
   const columnState: DataTableColumnState = {
     columnVisibility,
     columnOrder,
     columnSizing,
     columnPinning,
-    expanded,
-    grouping,
   };
   const columnStateRef = React.useRef(columnState);
   const onColumnStateChangeRef = React.useRef(onColumnStateChange);
@@ -442,7 +401,7 @@ export function useDataTable<TData>({
     onStateChangeRef.current = onStateChange;
   });
 
-  /** Same as `bind`, for the column / structure state. */
+  /** Same as `bind`, for the column state. */
   function bindColumn<K extends keyof DataTableColumnState>(
     key: K,
     set: (next: DataTableColumnState[K]) => void,
@@ -512,7 +471,6 @@ export function useDataTable<TData>({
   // expected and harmless — the engine keeps its own caches keyed by state, so the work is
   // not repeated; only the compiler's extra memoization is skipped for this hook.
   const filtering = clientFiltering && !server;
-  const grouped = !server && enableGrouping !== false;
   // The shape `DataTableMeta` in ./columns describes (not imported: see EngineColumnMeta).
   const meta = {
     locale,
@@ -534,8 +492,6 @@ export function useDataTable<TData>({
       columnOrder,
       columnSizing,
       columnPinning: enginePinning,
-      expanded,
-      grouping,
     },
     onSortingChange: bind("sorting", setSorting),
     onPaginationChange: bind("pagination", setPagination),
@@ -551,35 +507,21 @@ export function useDataTable<TData>({
           typeof updater === "function" ? updater(toEnginePinning(old)) : updater,
         ),
       ),
-    onExpandedChange: bindColumn("expanded", setExpanded),
-    onGroupingChange: bindColumn("grouping", setGrouping),
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: server ? undefined : getSortedRowModel(),
     getPaginationRowModel: server || !paginate ? undefined : getPaginationRowModel(),
-    // Filtering, grouping and expansion are pass-throughs while their state is empty, so a
-    // Day 15 table produces exactly the same rows.
+    // Filtering is a pass-through while its state is empty, so a Day 15 table produces exactly
+    // the same rows.
     getFilteredRowModel: filtering ? getFilteredRowModel() : undefined,
-    getGroupedRowModel: grouped ? getGroupedRowModel() : undefined,
-    getExpandedRowModel: server ? undefined : getExpandedRowModel(),
     globalFilterFn: motifGlobalFilter,
     getColumnCanGlobalFilter: (column) =>
       column.columnDef.enableGlobalFilter !== false && !engineMeta(column.columnDef).excludeFromSearch,
     manualSorting: server,
     manualFiltering: server,
     manualPagination: server,
-    manualGrouping: server,
-    manualExpanding: server,
     rowCount: server ? totalCount : undefined,
-    getSubRows,
-    getRowCanExpand,
-    enableSubRowSelection: selectSubRows,
-    paginateExpandedRows,
-    // Keep column order stable when grouping: group rows are drawn by the renderer instead.
-    groupedColumnMode: false,
-    // Editing a row (a data change) must not collapse every open group or tree branch.
-    autoResetExpanded: false,
-    // Undefined keeps the engine's default (Day 15 behaviour); editable tables pass false so
-    // saving a cell on page 3 does not jump back to page 1.
+    // Undefined keeps the engine's default (Day 15 behaviour); tables that update rows in place
+    // pass false so changing a row on page 3 does not jump back to page 1.
     autoResetPageIndex,
     enableColumnResizing,
     columnResizeMode,
@@ -624,8 +566,6 @@ export function useDataTable<TData>({
     setColumnOrder,
     setColumnSizing,
     setColumnPinning,
-    setExpanded,
-    setGrouping,
   };
 }
 

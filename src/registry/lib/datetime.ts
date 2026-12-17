@@ -180,7 +180,7 @@ export function addHours(time: PlainTime, hours: number): PlainTime {
 /**
  * Adds milliseconds and reports how many whole days were crossed.
  *
- * `dayOffset` is -1, 0 or +1 for any sane amount, and it is what a TimeRangePicker shows as
+ * `dayOffset` is -1, 0 or +1 for any sane amount, and it is what a time-range UI shows as
  * "+1 day" on an overnight shift. Returning it instead of silently wrapping is the difference
  * between a 22:00-02:00 shift being four hours and being minus twenty.
  */

@@ -379,7 +379,7 @@ export const meta = {
       name: "menu",
       title: "Menu engine",
       description:
-        "One APG Menu implementation shared by Dropdown Menu, Context Menu, Menubar and the Dock overflow: real-focus roving, ↑↓ / Home / End, typeahead (repeated letter cycles), Enter / Space, Esc per level, Tab closes the tree, submenus (→ / ← flipped in RTL, hover delay, safe triangle, flip at edges), disabled-but-focusable items, checkbox / radio items, link / render items, shortcuts (aria-keyshortcuts + useMenuShortcuts), filter box, async items and async onSelect, press-drag-release, and a modal bottom-sheet presentation.",
+        "One APG Menu implementation shared by Dropdown Menu and the Dock overflow: real-focus roving, ↑↓ / Home / End, typeahead (repeated letter cycles), Enter / Space, Esc per level, Tab closes the tree, submenus (→ / ← flipped in RTL, hover delay, safe triangle, flip at edges), disabled-but-focusable items, checkbox / radio items, link / render items, shortcuts (aria-keyshortcuts + useMenuShortcuts), filter box, async items and async onSelect, press-drag-release, and a modal bottom-sheet presentation.",
       file: "menu.tsx",
       dependencies: ["react", "motion", "lucide-react"],
       registryDependencies: [

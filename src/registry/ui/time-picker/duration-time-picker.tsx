@@ -25,7 +25,7 @@ import {
  *
  * **Overnight is supported, because midnight is not a wall.** `durationUntil` treats an end at or
  * before the start as the next day, so a shift from 22:00 to 02:00 reads as 4 hr rather than
- * minus twenty — the same rule TimeRangePicker's `allowOvernight` uses. Slots stop at
+ * minus twenty (the same rule `addTimeWithOverflow` in `@/lib/datetime` reports as `dayOffset`). Slots stop at
  * `maxDuration` (default 12 hours), so the list is a sensible length rather than a full day of
  * five-minute steps.
  *

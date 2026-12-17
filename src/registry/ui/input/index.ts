@@ -46,14 +46,4 @@ export {
   type RejectedTag,
   type TagsInputProps,
 } from "./tags-input";
-export {
-  MaskedInput,
-  applyMask,
-  formatMasked,
-  maskPlaceholder,
-  maskPresets,
-  unmask,
-  type MaskPreset,
-  type MaskedInputProps,
-} from "./masked-input";
 export { meta as inputMeta } from "./meta";

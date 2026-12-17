@@ -58,7 +58,7 @@ const MOBILE_QUERY = "(max-width: 639px)";
 
 export type DropdownMenuProps = Omit<
   MenuRootProps,
-  "anchor" | "returnFocusTo" | "onArrowOut" | "tabOutAnchor" | "presentation"
+  "anchor" | "returnFocusTo" | "presentation"
 > & {
   /**
    * Small screens (< 640px): `"sheet"` shows the menu as a modal bottom sheet (bigger targets,
@@ -69,7 +69,7 @@ export type DropdownMenuProps = Omit<
 
 /**
  * APG Menu Button. Built on the shared menu engine (`@/lib/menu`), so keyboard, typeahead,
- * submenus, safe triangle and dismissal behave exactly like Context Menu and Menubar.
+ * submenus, safe triangle and dismissal behave exactly like the Dock's "More" menu.
  */
 export function DropdownMenu({ mobile = "popover", ...props }: DropdownMenuProps) {
   const small = useMediaQuery(MOBILE_QUERY);

@@ -57,7 +57,7 @@ export const meta = {
       name: "columns",
       title: "Column presets",
       description:
-        "Typed presets: text, number, currency, percent, date, date-time, boolean, status, user, tags, link and actions. Each sets the right sorting (chronological for dates, numeric for money, a given lifecycle order for status), alignment and export behaviour. Presets needing another family (Badge, Avatar, DropdownMenu, TimeDisplay) take a render prop rather than importing it, the same way date-picker-core takes a Calendar.",
+        "Typed presets: text, number, currency, percent, date, date-time, boolean, status, user, tags, sparkline, link and actions. Each sets the right sorting (chronological for dates, numeric for money, a given lifecycle order for status, last value / change / sum for sparklines with empty series last), alignment and export behaviour (a sparkline exports its comma-joined series and is left out of the global search). Presets needing another family (Badge, Avatar, DropdownMenu, TimeDisplay, Sparkline) take a render prop rather than importing it, the same way date-picker-core takes a Calendar.",
       file: "columns.tsx",
       dependencies: ["react", "@tanstack/react-table"],
       registryDependencies: ["utils", "data-table/use-data-table"],
@@ -100,7 +100,7 @@ export const meta = {
       name: "column-controls",
       title: "Column controls",
       description:
-        "Opt-in per-column header menu (sort, filter, group, pin to start / end, move, autosize, hide; labels follow the reading direction), pointer + keyboard resizing on a role=separator handle (aria-valuenow / min / max, arrows step, Shift steps further, Enter or double-click autosizes, RTL-correct, onChange or onEnd mode) with the body frozen during a drag, header drag-to-reorder with a FLIP animation and drop indicator (none under reduced motion) plus menu moves that announce 'Email moved to position 3 of 8', and DataTableViewOptions (column visibility with search, density, reset; the last visible column cannot be hidden).",
+        "Opt-in per-column header menu (sort, filter, pin to start / end, move, autosize, hide; labels follow the reading direction), pointer + keyboard resizing on a role=separator handle (aria-valuenow / min / max, arrows step, Shift steps further, Enter or double-click autosizes, RTL-correct, onChange or onEnd mode) with the body frozen during a drag, header drag-to-reorder with a FLIP animation and drop indicator (none under reduced motion) plus menu moves that announce 'Email moved to position 3 of 8', and DataTableViewOptions (column visibility with search, density, reset; the last visible column cannot be hidden).",
       file: "data-table-column-controls.tsx",
       dependencies: ["react", "motion", "@tanstack/react-table", "lucide-react"],
       registryDependencies: [
@@ -146,74 +146,10 @@ export const meta = {
       ],
     },
     {
-      name: "grid",
-      title: "Grid mode",
-      description:
-        "The APG data grid on the DataTable: role=grid (treegrid for tree data), one tab stop with roving cell focus including headers, the full key map (arrows RTL-aware, Home / End, Ctrl+Home / End, PageUp / Down across virtualized rows, Enter / F2, typing to edit, Escape, Enter / Tab to commit and move), focus remembered by row id + column id across sort, filter, virtualization and data changes, interactive cells entered with Enter and left with Escape, single-cell copy / paste, and editor overlays that close before the edit is cancelled.",
-      file: "data-table-grid.tsx",
-      dependencies: ["react", "@tanstack/react-table", "lucide-react"],
-      registryDependencies: ["utils", "locale", "floating", "data-table/columns", "data-table/use-data-table", "data-table/default"],
-      slots: [
-        { name: "status", dataSlot: "data-table-grid-status", description: "Polite live region for the grid" },
-        { name: "cellEditor", dataSlot: "data-table-cell-editor", description: "Wrapper of the editor inside a cell" },
-        { name: "cellError", dataSlot: "data-table-cell-error", description: "In-cell validation message" },
-      ],
-    },
-    {
-      name: "editing",
-      title: "Cell editing",
-      description:
-        "useDataTableEditing: built-in native editors (text, number, select, combobox with async options, date, boolean) or your own per type, validation in order (editor coercion, sync validators — the Form family's fit —, Standard Schema, async with abort), cell mode (optimistic value, pending spinner, rollback with an error state and Retry; toast from the callback) or batch mode (dirty cells, sticky Save / Discard bar with count, per-row server errors mapped to cells, undo / redo, an unsaved-changes guard), add / delete rows with confirmation, and read-only rows and cells.",
-      file: "data-table-editing.tsx",
-      dependencies: ["react", "@tanstack/react-table", "lucide-react"],
-      registryDependencies: ["utils", "locale", "data-table/columns", "data-table/grid"],
-      slots: [{ name: "batchBar", dataSlot: "data-table-batch-bar", description: "Batch Save / Discard bar" }],
-    },
-    {
-      name: "expansion",
-      title: "Expandable rows and tree data",
-      description:
-        "Expander buttons (aria-expanded, aria-controls, 'Show details for …'), full-width detail rows animated with Collapsible, lazy details with skeleton, error + retry and a per-row cache, expand / collapse all, single-expand, and tree data with depth indentation, aligned leaves and lazily loaded children (useLazyTreeChildren).",
-      file: "data-table-expansion.tsx",
-      dependencies: ["react", "@tanstack/react-table", "lucide-react"],
-      registryDependencies: ["utils", "locale", "collapsible", "data-table/columns", "data-table/use-data-table", "data-table/default"],
-      cssVars: [
-        {
-          name: "--data-table-indent",
-          default: "20px",
-          description: "Indent per tree level (read with a fallback, so it can be set on any ancestor)",
-        },
-      ],
-      slots: [
-        { name: "expander", dataSlot: "data-table-expander", description: "Row expander button" },
-        { name: "expandAll", dataSlot: "data-table-expand-all", description: "Expand / collapse all button" },
-        { name: "treeCell", dataSlot: "data-table-tree-cell", description: "Indented tree cell content" },
-        { name: "detailRow", dataSlot: "data-table-detail-row", description: "Full-width detail row" },
-        { name: "detail", dataSlot: "data-table-detail", description: "Detail content" },
-      ],
-    },
-    {
-      name: "grouping",
-      title: "Grouping and totals",
-      description:
-        "Group rows by one or more columns (DataTableGroupByMenu, or the header menu): each group row shows the value and count in a real toggle and every column's aggregate (sum, avg, min, max, count, unique count or a function) formatted by the column's own formatter. Footer totals cover the filtered rows or the current page and can stick to the bottom. The server-grouping contract is documented in the file.",
-      file: "data-table-grouping.tsx",
-      dependencies: ["react", "@tanstack/react-table", "lucide-react"],
-      registryDependencies: ["utils", "locale", "menu", "data-table/columns", "data-table/use-data-table", "data-table/default"],
-      slots: [
-        { name: "groupToggle", dataSlot: "data-table-group-toggle", description: "Group row toggle" },
-        { name: "groupCount", dataSlot: "data-table-group-count", description: "Group row count" },
-        { name: "aggregate", dataSlot: "data-table-aggregate", description: "An aggregated value on a group row" },
-        { name: "totalsRow", dataSlot: "data-table-totals-row", description: "Footer totals row" },
-        { name: "total", dataSlot: "data-table-total", description: "A footer total cell" },
-        { name: "groupBy", dataSlot: "data-table-group-by", description: "Group-by menu trigger" },
-      ],
-    },
-    {
       name: "cards",
       title: "Mobile card layout",
       description:
-        "Below a breakpoint the table becomes a list of cards (ul / li with a heading, selection checkbox, actions, a stretched link and an expandable detail), placed by each column's mobile meta. DataTableCardControls swaps header sorting for a Sort-by select and moves filters into a bottom sheet; a sticky bulk bar appears while rows are selected; rows edit in a sheet form with the grid's validation. All table state survives the breakpoint.",
+        "Below a breakpoint the table becomes a list of cards (ul / li with a heading, selection checkbox, actions, a stretched link and an expandable detail), placed by each column's mobile meta. DataTableCardControls swaps header sorting for a Sort-by select and moves filters into a bottom sheet; a sticky bulk bar appears while rows are selected. All table state survives the breakpoint.",
       file: "data-table-cards.tsx",
       dependencies: ["react", "@tanstack/react-table", "lucide-react"],
       registryDependencies: [
@@ -230,7 +166,7 @@ export const meta = {
         { name: "cards", dataSlot: "data-table-cards", description: "The card list" },
         { name: "card", dataSlot: "data-table-card", description: "One card" },
         { name: "cardLink", dataSlot: "data-table-card-link", description: "Stretched card link" },
-        { name: "sheet", dataSlot: "data-table-sheet", description: "Bottom sheet (filters, edit form)" },
+        { name: "sheet", dataSlot: "data-table-sheet", description: "Bottom sheet (filters)" },
         { name: "controls", dataSlot: "data-table-card-controls", description: "Sort-by and Filters controls" },
         { name: "bulkBar", dataSlot: "data-table-card-bulk-bar", description: "Sticky bulk-action bar" },
       ],

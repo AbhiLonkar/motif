@@ -223,10 +223,6 @@ export interface DataTableRenderContext<TData> {
   announce: (message: string) => void;
   /** Draws one body row exactly as the table would. Virtualizers call it per item. */
   renderRow: (row: Row<TData>, index: number, extra?: Partial<TableRowLikeProps>) => React.ReactNode;
-  /** Draws one body cell with every feature's props and content (custom rows: group rows). */
-  renderCell: (cell: Cell<TData, unknown>, row: Row<TData>, index: number) => React.ReactNode;
-  /** Every feature's merged row props (custom rows spread them on their `<tr>`). */
-  getRowFeatureProps: (row: Row<TData>, index: number) => Record<string, unknown>;
   /** True while a column resize drag is active: body rendering is frozen. */
   resizing: boolean;
   /** The table's data state and empty-state inputs (for features that replace the table). */
@@ -240,13 +236,12 @@ type FeatureProps = Record<string, unknown>;
 
 /**
  * A Day 16 feature plugs into the table through these hooks. Feature hooks
- * (`useDataTableColumnControls`, `useDataTableVirtualizer`, `useDataTableGrid`,
- * `useDataTableExpansion`, `useDataTableGrouping`, `useDataTableCards`) return one, and the
- * consumer passes them in `features`.
+ * (`useDataTableColumnControls`, `useDataTableVirtualizer`, `useDataTableInfinite`,
+ * `useDataTableCards`) return one, and the consumer passes them in `features`.
  *
  * **Why a plugin list rather than more boolean props.** Each feature lives in its own registry
- * file, so a simple table never pays for virtualization, grid editing or grouping code it does
- * not use: the surface only knows these hooks, not the features behind them.
+ * file, so a simple table never pays for virtualization, column controls or card-layout code it
+ * does not use: the surface only knows these hooks, not the features behind them.
  *
  * Props returned by several features are merged: classes joined, styles merged, refs merged,
  * event handlers chained in feature order; anything else, the last feature wins.
@@ -275,15 +270,11 @@ export interface DataTableFeature<TData> {
     content: React.ReactNode,
     ctx: DataTableRenderContext<TData>,
   ) => React.ReactNode;
-  /** Replace a row's whole rendering (group rows). Return undefined to keep the default. */
-  renderRow?: (row: Row<TData>, index: number, ctx: DataTableRenderContext<TData>) => React.ReactNode;
-  /** Rows drawn after a row (detail panels). */
-  renderAfterRow?: (row: Row<TData>, index: number, ctx: DataTableRenderContext<TData>) => React.ReactNode;
   /** Draw the body rows yourself (virtualization). The first feature that defines it wins. */
   renderRows?: (ctx: DataTableRenderContext<TData>) => React.ReactNode;
   /** Rows after the body (infinite loading, end of list). */
   renderBodyEnd?: (ctx: DataTableRenderContext<TData>) => React.ReactNode;
-  /** `<tfoot>` rows (totals). */
+  /** `<tfoot>` rows (drawn with the `TableFooter` component). */
   renderFooter?: (ctx: DataTableRenderContext<TData>) => React.ReactNode;
   renderBefore?: (ctx: DataTableRenderContext<TData>) => React.ReactNode;
   renderAfter?: (ctx: DataTableRenderContext<TData>) => React.ReactNode;
@@ -341,7 +332,7 @@ export function columnVars(columnId: string) {
 /**
  * Sticky positioning for a pinned column's cells. The offset is a CSS variable set on the
  * table, so a memoized body still follows a resize: only the variable changes. Exported for
- * features that draw their own cells (footer totals); pass `header: true` for header-like cells.
+ * features that draw their own cells; pass `header: true` for header-like cells.
  */
 export function pinnedCellProps<TData>(column: Column<TData, unknown>, header: boolean): FeatureProps | undefined {
   const side = column.getIsPinned();
@@ -429,8 +420,8 @@ export interface DataTableProps<TData> {
   /** Accessible name for the horizontal scroll region, when the table overflows. */
   scrollAreaLabel?: string;
   /**
-   * Day 16 features, from their hooks: column controls, virtualization, grid mode / editing,
-   * expansion, grouping, card layout. Order matters only for merged event handlers.
+   * Day 16 features, from their hooks: column controls, virtualization, infinite loading, card
+   * layout. Order matters only for merged event handlers.
    */
   features?: (DataTableFeature<TData> | null | undefined | false)[];
 }
@@ -517,8 +508,6 @@ export function DataTable<TData>({
     density,
     announce: setAnnouncement,
     renderRow: (row, index, extra) => renderBodyRow(row, index, extra),
-    renderCell: (cell, row, index) => renderCell(cell, row, index),
-    getRowFeatureProps: (row, index) => mergeFeatureProps(...collect("getRowProps").map((get) => get(row, index, ctx))),
     resizing,
     status,
     filtered,
@@ -545,7 +534,7 @@ export function DataTable<TData>({
     );
   }
 
-  function renderDefaultRow(row: Row<TData>, index: number, extra?: Partial<TableRowLikeProps>) {
+  function renderBodyRow(row: Row<TData>, index: number, extra?: Partial<TableRowLikeProps>) {
     const props = mergeFeatureProps(
       { className: cn("relative", classNames?.row) },
       ...collect("getRowProps").map((get) => get(row, index, ctx)),
@@ -563,23 +552,6 @@ export function DataTable<TData>({
       >
         {row.getVisibleCells().map((cell) => renderCell(cell, row, index))}
       </TableRow>
-    );
-  }
-
-  function renderBodyRow(row: Row<TData>, index: number, extra?: Partial<TableRowLikeProps>) {
-    let replaced: React.ReactNode = undefined;
-    for (const render of collect("renderRow")) {
-      replaced = render(row, index, ctx);
-      if (replaced !== undefined) break;
-    }
-    const after = collect("renderAfterRow").map((render) => render(row, index, ctx));
-    const main = replaced !== undefined ? replaced : renderDefaultRow(row, index, extra);
-    if (after.every((node) => node === null || node === undefined || node === false)) return main;
-    return (
-      <React.Fragment key={row.id}>
-        {main}
-        {after}
-      </React.Fragment>
     );
   }
 

@@ -8,7 +8,6 @@ import {
   ArrowUp,
   EyeOff,
   Filter,
-  Group,
   MoreVertical,
   MoveHorizontal,
   Pin,
@@ -69,8 +68,6 @@ export interface DataTableColumnMessages {
   moveEnd: (dir: "ltr" | "rtl") => string;
   hide: string;
   autosize: string;
-  groupBy: string;
-  ungroup: string;
   resize: (column: string) => string;
   moved: (column: string, position: number, total: number) => string;
   pinned: (column: string, side: "start" | "end" | false, dir: "ltr" | "rtl") => string;
@@ -104,8 +101,6 @@ export const DEFAULT_DATA_TABLE_COLUMN_MESSAGES: DataTableColumnMessages = {
   moveEnd: (dir) => `Move ${side(dir, "end")}`,
   hide: "Hide column",
   autosize: "Autosize",
-  groupBy: "Group by this column",
-  ungroup: "Stop grouping by this column",
   resize: (column) => `Resize ${column} column`,
   moved: (column, position, total) => `${column} moved to position ${position} of ${total}`,
   pinned: (column, pin, dir) =>
@@ -351,8 +346,6 @@ export interface UseDataTableColumnControlsOptions {
   reorderable?: boolean;
   /** Show the header menu on every column, not only those with `meta.headerMenu`. */
   headerMenu?: boolean;
-  /** Offer "Group by" in the header menu. */
-  groupable?: boolean;
   /** The menu's "Filter…" item. Omit to hide it. */
   onFilterRequest?: (columnId: string) => void;
   /** Keyboard resize steps (px). Default 10, Shift 50. */
@@ -565,8 +558,8 @@ export interface ColumnHeaderMenuProps<TData> {
 }
 
 /**
- * The per-column menu: sort, filter, pin, move (the keyboard alternative to dragging), hide,
- * autosize and group. Built on the shared menu engine, so it has the APG menu keyboard map,
+ * The per-column menu: sort, filter, pin, move (the keyboard alternative to dragging), hide
+ * and autosize. Built on the shared menu engine, so it has the APG menu keyboard map,
  * typeahead and layer-stack dismissal of every other Motif menu.
  */
 export function ColumnHeaderMenu<TData>({
@@ -640,11 +633,6 @@ export function ColumnHeaderMenu<TData>({
         {options.onFilterRequest && column.getCanFilter() && (
           <MenuItem icon={<Filter />} onSelect={() => options.onFilterRequest?.(column.id)}>
             {messages.filter}
-          </MenuItem>
-        )}
-        {options.groupable && column.getCanGroup() && (
-          <MenuItem icon={<Group />} onSelect={() => column.toggleGrouping()}>
-            {column.getIsGrouped() ? messages.ungroup : messages.groupBy}
           </MenuItem>
         )}
         {canPin && (
